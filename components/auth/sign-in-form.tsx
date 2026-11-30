@@ -2,32 +2,58 @@
 
 import * as React from "react"
 import Link from "next/link"
-import { ArrowRight, Eye, EyeOff, Lock, Mail } from "lucide-react"
+import { useRouter } from "next/navigation"
+import { ArrowRight, Eye, EyeOff, Loader2, Lock, Mail } from "lucide-react"
 
 import { AuthCard } from "@/components/auth/auth-card"
 import { GoogleButton } from "@/components/auth/google-button"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { authClient } from "@/lib/auth-client"
 
 export function SignInForm() {
+  const router = useRouter()
   const [showPassword, setShowPassword] = React.useState(false)
+  const [isSubmitting, setIsSubmitting] = React.useState(false)
+  const [errorMessage, setErrorMessage] = React.useState<string | null>(null)
+  const submittingRef = React.useRef(false)
 
-  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
 
-    const formData = new FormData(event.currentTarget)
-    const payload = {
-      email: String(formData.get("email") ?? "").trim(),
-      password: String(formData.get("password") ?? ""),
+    if (submittingRef.current) {
+      return
     }
 
-    // TODO: Send this payload to Better Auth once authentication is connected.
-    // Passwords are collected but never logged in plain text.
-    console.log("Sign-in form data:", {
-      ...payload,
-      password: payload.password ? "[redacted]" : "",
-    })
+    submittingRef.current = true
+    setErrorMessage(null)
+
+    const formData = new FormData(event.currentTarget)
+    const email = String(formData.get("email") ?? "").trim()
+    const password = String(formData.get("password") ?? "")
+
+    setIsSubmitting(true)
+
+    try {
+      const { error } = await authClient.signIn.email({
+        email,
+        password,
+      })
+
+      if (error) {
+        setErrorMessage(error.message ?? "Invalid email or password.")
+        return
+      }
+
+      router.push("/")
+      router.refresh()
+    } catch {
+      setErrorMessage("Something went wrong. Please try again.")
+    } finally {
+      submittingRef.current = false
+      setIsSubmitting(false)
+    }
   }
 
   return (
@@ -47,6 +73,15 @@ export function SignInForm() {
       }
     >
       <form onSubmit={handleSubmit} className="mt-8 grid gap-5">
+        {errorMessage ? (
+          <p
+            role="alert"
+            className="rounded-xl border border-destructive/30 bg-destructive/5 px-3.5 py-2.5 text-sm text-destructive"
+          >
+            {errorMessage}
+          </p>
+        ) : null}
+
         <div className="grid gap-2">
           <Label htmlFor="email">Email</Label>
           <div className="relative">
@@ -93,10 +128,20 @@ export function SignInForm() {
 
         <Button
           type="submit"
+          disabled={isSubmitting}
           className="mt-1 h-11 w-full rounded-full bg-brand text-sm font-semibold text-brand-foreground shadow-sm hover:bg-brand/90"
         >
-          Sign In
-          <ArrowRight className="size-4" />
+          {isSubmitting ? (
+            <>
+              <Loader2 className="size-4 animate-spin" />
+              Signing in...
+            </>
+          ) : (
+            <>
+              Sign In
+              <ArrowRight className="size-4" />
+            </>
+          )}
         </Button>
 
         <div className="flex items-center gap-3">

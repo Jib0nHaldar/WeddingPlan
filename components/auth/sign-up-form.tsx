@@ -2,12 +2,14 @@
 
 import * as React from "react"
 import Link from "next/link"
+import { useRouter } from "next/navigation"
 import {
   ArrowRight,
   Camera,
   Check,
   Eye,
   EyeOff,
+  Loader2,
   Lock,
   Mail,
   User,
@@ -19,6 +21,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { authClient } from "@/lib/auth-client"
 
 export type AccountRole = "customer" | "vendor"
 
@@ -44,9 +47,13 @@ type SignUpFormProps = {
 }
 
 export function SignUpForm({ defaultRole = "customer" }: SignUpFormProps) {
+  const router = useRouter()
   const [role, setRole] = React.useState<AccountRole>(defaultRole)
   const [showPassword, setShowPassword] = React.useState(false)
   const [photoPreview, setPhotoPreview] = React.useState<string | null>(null)
+  const [isSubmitting, setIsSubmitting] = React.useState(false)
+  const [errorMessage, setErrorMessage] = React.useState<string | null>(null)
+  const submittingRef = React.useRef(false)
 
   React.useEffect(() => {
     return () => {
@@ -67,26 +74,50 @@ export function SignUpForm({ defaultRole = "customer" }: SignUpFormProps) {
     setPhotoPreview(URL.createObjectURL(file))
   }
 
-  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
 
-    const formData = new FormData(event.currentTarget)
-    const photo = formData.get("profilePhoto")
-
-    const payload = {
-      role: String(formData.get("role") ?? role),
-      fullName: String(formData.get("fullName") ?? "").trim(),
-      email: String(formData.get("email") ?? "").trim(),
-      password: String(formData.get("password") ?? ""),
-      profilePhoto: photo instanceof File && photo.size > 0 ? photo : null,
+    if (submittingRef.current) {
+      return
     }
 
-    // TODO: Send this payload to Better Auth once authentication is connected.
-    // Passwords are collected but never logged in plain text.
-    console.log("Sign-up form data:", {
-      ...payload,
-      password: payload.password ? "[redacted]" : "",
-    })
+    submittingRef.current = true
+    setErrorMessage(null)
+
+    const formData = new FormData(event.currentTarget)
+    const fullName = String(formData.get("fullName") ?? "").trim()
+    const email = String(formData.get("email") ?? "").trim()
+    const password = String(formData.get("password") ?? "")
+    const selectedRole: AccountRole =
+      formData.get("role") === "vendor" ? "vendor" : "customer"
+    // TODO: Upload the selected file to ImgBB and pass the returned URL as `image`.
+    // Better Auth's `image` field expects a URL, so the local preview is not sent.
+
+    setIsSubmitting(true)
+
+    try {
+      const { error } = await authClient.signUp.email({
+        name: fullName,
+        email,
+        password,
+        role: selectedRole,
+      })
+
+      if (error) {
+        setErrorMessage(
+          error.message ?? "Could not create your account. Please try again."
+        )
+        return
+      }
+
+      router.push("/")
+      router.refresh()
+    } catch {
+      setErrorMessage("Something went wrong. Please try again.")
+    } finally {
+      submittingRef.current = false
+      setIsSubmitting(false)
+    }
   }
 
   return (
@@ -106,6 +137,15 @@ export function SignUpForm({ defaultRole = "customer" }: SignUpFormProps) {
       }
     >
       <form onSubmit={handleSubmit} className="mt-8 grid gap-5">
+        {errorMessage ? (
+          <p
+            role="alert"
+            className="rounded-xl border border-destructive/30 bg-destructive/5 px-3.5 py-2.5 text-sm text-destructive"
+          >
+            {errorMessage}
+          </p>
+        ) : null}
+
         <fieldset>
           <legend className="mb-2.5 text-sm font-medium text-foreground">
             Account Role
@@ -164,7 +204,7 @@ export function SignUpForm({ defaultRole = "customer" }: SignUpFormProps) {
               className="sr-only"
             />
             <p className="mt-1.5 text-xs leading-4 text-muted-foreground">
-              Hosted on ImgBB (PNG, JPG, WebP, max 5MB).
+              PNG, JPG or WebP, max 5MB. Photo upload is coming soon.
             </p>
           </div>
         </div>
@@ -241,10 +281,20 @@ export function SignUpForm({ defaultRole = "customer" }: SignUpFormProps) {
 
         <Button
           type="submit"
+          disabled={isSubmitting}
           className="mt-1 h-11 w-full rounded-full bg-brand text-sm font-semibold text-brand-foreground shadow-sm hover:bg-brand/90"
         >
-          Create Account
-          <ArrowRight className="size-4" />
+          {isSubmitting ? (
+            <>
+              <Loader2 className="size-4 animate-spin" />
+              Creating account...
+            </>
+          ) : (
+            <>
+              Create Account
+              <ArrowRight className="size-4" />
+            </>
+          )}
         </Button>
 
         <div className="flex items-center gap-3">

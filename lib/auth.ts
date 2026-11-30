@@ -1,22 +1,69 @@
-import { betterAuth } from "better-auth";
-import { MongoClient } from "mongodb";
-import { mongodbAdapter } from "@better-auth/mongo-adapter";
+import { betterAuth } from "better-auth"
+import { MongoClient } from "mongodb"
+import { mongodbAdapter } from "@better-auth/mongo-adapter"
 
-const client = new MongoClient(process.env.BETTER_AUTH_MONGO_URI as string);
-const db = client.db("weddingPlan");
+const mongoUri = process.env.BETTER_AUTH_MONGO_URI
+
+if (!mongoUri) {
+  throw new Error("BETTER_AUTH_MONGO_URI is not set")
+}
+
+const globalForMongo = globalThis as typeof globalThis & {
+  __weddingPlanMongo?: {
+    uri: string
+    client: MongoClient
+  }
+}
+
+const cachedMongo = globalForMongo.__weddingPlanMongo
+const client =
+  cachedMongo?.uri === mongoUri
+    ? cachedMongo.client
+    : new MongoClient(mongoUri, {
+        serverSelectionTimeoutMS: 10_000,
+      })
+
+if (process.env.NODE_ENV !== "production" && cachedMongo?.uri !== mongoUri) {
+  globalForMongo.__weddingPlanMongo = { uri: mongoUri, client }
+}
+
+const db = client.db("weddingPlan")
+
+const googleClientId = process.env.GOOGLE_CLIENT_ID
+const googleClientSecret = process.env.GOOGLE_CLIENT_SECRET
 
 export const auth = betterAuth({
-
   baseURL: process.env.BETTER_AUTH_URL,
+  secret: process.env.BETTER_AUTH_SECRET,
 
   emailAndPassword: {
     enabled: true,
+    minPasswordLength: 6,
   },
-  google: {
-    clientId: process.env.GOOGLE_CLIENT_ID as string,
-    clientSecret: process.env.GOOGLE_CLIENT_SECRET as string,
+
+  ...(googleClientId && googleClientSecret
+    ? {
+        socialProviders: {
+          google: {
+            clientId: googleClientId,
+            clientSecret: googleClientSecret,
+          },
+        },
+      }
+    : {}),
+
+  user: {
+    additionalFields: {
+      role: {
+        type: ["customer", "vendor"],
+        required: false,
+        defaultValue: "customer",
+        input: true,
+      },
+    },
   },
+
   database: mongodbAdapter(db, {
     client,
   }),
-});
+})
