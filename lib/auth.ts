@@ -55,10 +55,32 @@ export const auth = betterAuth({
   user: {
     additionalFields: {
       role: {
-        type: ["customer", "vendor"],
+        type: ["customer", "vendor", "admin"],
         required: false,
         defaultValue: "customer",
         input: true,
+      },
+    },
+  },
+
+  databaseHooks: {
+    user: {
+      create: {
+        before: async (user) => {
+          return {
+            data: {
+              ...user,
+              role: user.role === "vendor" ? "vendor" : "customer",
+            },
+          }
+        },
+      },
+      update: {
+        before: async (user) => {
+          if ("role" in user) {
+            return false
+          }
+        },
       },
     },
   },
