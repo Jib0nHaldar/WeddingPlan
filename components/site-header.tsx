@@ -60,6 +60,18 @@ function getInitials(name?: string | null, email?: string | null) {
     .join("")
 }
 
+const roleLabels = {
+  customer: "Customer",
+  vendor: "Vendor",
+  admin: "Admin",
+} as const
+
+function getRoleLabel(role?: string | null) {
+  return role === "vendor" || role === "admin"
+    ? roleLabels[role]
+    : roleLabels.customer
+}
+
 export function SiteHeader() {
   const pathname = usePathname()
   const router = useRouter()
@@ -70,6 +82,7 @@ export function SiteHeader() {
   const user = session?.user
   const displayName = getDisplayName(user?.name, user?.email)
   const initials = getInitials(user?.name, user?.email)
+  const roleLabel = getRoleLabel(user?.role)
 
   function isActive(href: string) {
     if (href === "/") {
@@ -151,8 +164,13 @@ export function SiteHeader() {
                     {initials}
                   </AvatarFallback>
                 </Avatar>
-                <span className="hidden max-w-32 truncate text-sm font-medium sm:inline">
-                  {displayName}
+                <span className="hidden flex-col items-start leading-tight sm:flex">
+                  <span className="max-w-32 truncate text-sm font-medium">
+                    {displayName}
+                  </span>
+                  <span className="text-[0.68rem] text-muted-foreground">
+                    {roleLabel}
+                  </span>
                 </span>
                 <ChevronDown className="size-3.5 text-muted-foreground" />
               </DropdownMenuTrigger>
@@ -177,6 +195,9 @@ export function SiteHeader() {
                         {user.email}
                       </p>
                     ) : null}
+                    <span className="mt-1 inline-flex items-center rounded-full bg-brand-soft px-2 py-0.5 text-[0.65rem] font-semibold text-brand-soft-foreground">
+                      {roleLabel}
+                    </span>
                   </div>
                 </div>
 
@@ -307,6 +328,9 @@ export function SiteHeader() {
                             {user.email}
                           </p>
                         ) : null}
+                        <span className="mt-1 inline-flex items-center rounded-full bg-brand-soft px-2 py-0.5 text-[0.65rem] font-semibold text-brand-soft-foreground">
+                          {roleLabel}
+                        </span>
                       </div>
                     </div>
 

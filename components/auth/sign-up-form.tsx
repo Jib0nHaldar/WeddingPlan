@@ -22,6 +22,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { authClient } from "@/lib/auth-client"
+import { fileToProfileImage } from "@/lib/profile-image"
 
 export type AccountRole = "customer" | "vendor"
 
@@ -90,17 +91,35 @@ export function SignUpForm({ defaultRole = "customer" }: SignUpFormProps) {
     const password = String(formData.get("password") ?? "")
     const selectedRole: AccountRole =
       formData.get("role") === "vendor" ? "vendor" : "customer"
-    // TODO: Upload the selected file to ImgBB and pass the returned URL as `image`.
-    // Better Auth's `image` field expects a URL, so the local preview is not sent.
+    const profilePhoto = formData.get("profilePhoto")
 
     setIsSubmitting(true)
 
     try {
+      let image: string | undefined
+
+      if (profilePhoto instanceof File && profilePhoto.size > 0) {
+        if (profilePhoto.size > 5 * 1024 * 1024) {
+          setErrorMessage("Profile photo must be 5MB or smaller.")
+          return
+        }
+
+        try {
+          image = await fileToProfileImage(profilePhoto)
+        } catch {
+          setErrorMessage(
+            "Could not process your profile photo. Please choose another image."
+          )
+          return
+        }
+      }
+
       const { error } = await authClient.signUp.email({
         name: fullName,
         email,
         password,
         role: selectedRole,
+        ...(image ? { image } : {}),
       })
 
       if (error) {
@@ -204,7 +223,8 @@ export function SignUpForm({ defaultRole = "customer" }: SignUpFormProps) {
               className="sr-only"
             />
             <p className="mt-1.5 text-xs leading-4 text-muted-foreground">
-              PNG, JPG or WebP, max 5MB. Photo upload is coming soon.
+              PNG, JPG or WebP, max 5MB. Shown on your profile and in the
+              navbar.
             </p>
           </div>
         </div>
