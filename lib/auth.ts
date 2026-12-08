@@ -1,33 +1,7 @@
 import { betterAuth } from "better-auth"
-import { MongoClient } from "mongodb"
 import { mongodbAdapter } from "@better-auth/mongo-adapter"
 
-const mongoUri = process.env.BETTER_AUTH_MONGO_URI
-
-if (!mongoUri) {
-  throw new Error("BETTER_AUTH_MONGO_URI is not set")
-}
-
-const globalForMongo = globalThis as typeof globalThis & {
-  __weddingPlanMongo?: {
-    uri: string
-    client: MongoClient
-  }
-}
-
-const cachedMongo = globalForMongo.__weddingPlanMongo
-const client =
-  cachedMongo?.uri === mongoUri
-    ? cachedMongo.client
-    : new MongoClient(mongoUri, {
-        serverSelectionTimeoutMS: 10_000,
-      })
-
-if (process.env.NODE_ENV !== "production" && cachedMongo?.uri !== mongoUri) {
-  globalForMongo.__weddingPlanMongo = { uri: mongoUri, client }
-}
-
-const db = client.db("weddingPlan")
+import { db, mongoClient } from "@/lib/mongo"
 
 const googleClientId = process.env.GOOGLE_CLIENT_ID
 const googleClientSecret = process.env.GOOGLE_CLIENT_SECRET
@@ -60,6 +34,26 @@ export const auth = betterAuth({
         defaultValue: "customer",
         input: true,
       },
+      phone: {
+        type: "string",
+        required: false,
+        input: true,
+      },
+      city: {
+        type: "string",
+        required: false,
+        input: true,
+      },
+      weddingDate: {
+        type: "string",
+        required: false,
+        input: true,
+      },
+      bio: {
+        type: "string",
+        required: false,
+        input: true,
+      },
     },
   },
 
@@ -86,6 +80,6 @@ export const auth = betterAuth({
   },
 
   database: mongodbAdapter(db, {
-    client,
+    client: mongoClient,
   }),
 })

@@ -1,21 +1,19 @@
-import { CalendarCheck } from "lucide-react"
+import { CustomerBookingsList } from "@/components/dashboard/customer/bookings-list"
+import { DashboardPage } from "@/components/dashboard/dashboard-page"
+import { getSessionUser } from "@/lib/auth-guard"
+import { getCustomerBookings, summarizeBookings } from "@/lib/bookings"
 
-import {
-  DashboardEmptyState,
-  DashboardPage,
-} from "@/components/dashboard/dashboard-page"
+export default async function CustomerBookingsPage() {
+  const user = await getSessionUser()
+  const bookings = await getCustomerBookings(user.id)
+  const summary = summarizeBookings(bookings)
 
-export default function CustomerBookingsPage() {
   return (
     <DashboardPage
       title="My Bookings"
-      description="View all your submitted booking requests and cancel pending inquiries if plans change."
+      description="Every booking request you have sent, with the vendor's latest response."
     >
-      <DashboardEmptyState
-        icon={CalendarCheck}
-        title="No booking requests yet"
-        description="When you send a booking request to a vendor, it will show up here."
-      />
+      <CustomerBookingsList bookings={bookings} summary={summary} />
     </DashboardPage>
   )
 }

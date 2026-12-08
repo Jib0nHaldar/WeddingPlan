@@ -1,21 +1,29 @@
-import { Settings } from "lucide-react"
-
+import { DashboardPage } from "@/components/dashboard/dashboard-page"
 import {
-  DashboardEmptyState,
-  DashboardPage,
-} from "@/components/dashboard/dashboard-page"
+  ProfileSettingsForm,
+  type CustomerProfile,
+} from "@/components/dashboard/customer/profile-settings-form"
+import { getSessionUser } from "@/lib/auth-guard"
 
-export default function CustomerSettingsPage() {
+export default async function CustomerSettingsPage() {
+  const user = await getSessionUser()
+
+  const profile: CustomerProfile = {
+    name: user.name,
+    email: user.email,
+    image: user.image ?? null,
+    phone: user.phone ?? null,
+    city: user.city ?? null,
+    weddingDate: user.weddingDate ?? null,
+    bio: user.bio ?? null,
+  }
+
   return (
     <DashboardPage
       title="Profile Settings"
-      description="Update your personal details, password, and account preferences."
+      description="Keep your contact details and wedding plans up to date."
     >
-      <DashboardEmptyState
-        icon={Settings}
-        title="Profile settings are coming soon"
-        description="You will be able to update your account details from this page."
-      />
+      <ProfileSettingsForm user={profile} />
     </DashboardPage>
   )
 }

@@ -11,6 +11,14 @@ const footerLinks = [
   { label: "Create Account", href: "/sign-up" },
 ] as const
 
+const categoryLinks = [
+  { label: "Photography & Videography", href: "/services/photography" },
+  { label: "Wedding Venues", href: "/services/venues" },
+  { label: "Decoration & Florists", href: "/services/florists" },
+  { label: "Catering Services", href: "/services/catering" },
+  { label: "Makeup & Styling", href: "/services/makeup" },
+] as const
+
 const contactItems = [
   {
     icon: Mail,
@@ -102,22 +110,22 @@ function YouTubeIcon({ className }: { className?: string }) {
 const socialLinks = [
   {
     label: "Instagram",
-    href: "https://www.instagram.com/weddingplan",
+    href: "https://www.instagram.com/",
     icon: InstagramIcon,
   },
   {
     label: "Facebook",
-    href: "https://www.facebook.com/weddingplan",
+    href: "https://www.facebook.com/",
     icon: FacebookIcon,
   },
   {
     label: "X",
-    href: "https://x.com/weddingplan",
+    href: "https://x.com/",
     icon: XIcon,
   },
   {
     label: "YouTube",
-    href: "https://www.youtube.com/@weddingplan",
+    href: "https://www.youtube.com/",
     icon: YouTubeIcon,
   },
 ] as const
@@ -126,7 +134,7 @@ export function SiteFooter() {
   return (
     <footer className="border-t border-border/70 bg-muted/30">
       <div className="mx-auto w-full max-w-7xl px-4 py-12 sm:px-6 sm:py-14 lg:px-8">
-        <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1.4fr] lg:gap-12">
+        <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1.4fr_1.5fr] lg:gap-12">
           <div className="max-w-sm">
             <SiteLogo />
             <p className="mt-4 text-sm leading-6 text-pretty text-muted-foreground">
@@ -157,7 +165,7 @@ export function SiteFooter() {
               id="footer-navigation"
               className="text-[0.68rem] font-semibold tracking-[0.18em] text-muted-foreground uppercase"
             >
-              Explore
+              Navigation
             </h2>
             <ul className="mt-4 grid gap-2.5">
               {footerLinks.map((link) => (
@@ -173,9 +181,30 @@ export function SiteFooter() {
             </ul>
           </nav>
 
+          <nav aria-labelledby="footer-categories">
+            <h2
+              id="footer-categories"
+              className="text-[0.68rem] font-semibold tracking-[0.18em] text-muted-foreground uppercase"
+            >
+              Categories
+            </h2>
+            <ul className="mt-4 grid gap-2.5">
+              {categoryLinks.map((link) => (
+                <li key={link.href}>
+                  <Link
+                    href={link.href}
+                    className="inline-flex rounded-md text-sm text-muted-foreground transition-colors outline-none hover:text-brand focus-visible:ring-3 focus-visible:ring-ring/50"
+                  >
+                    {link.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+
           <div>
             <h2 className="text-[0.68rem] font-semibold tracking-[0.18em] text-muted-foreground uppercase">
-              Contact
+              Contact &amp; Connect
             </h2>
             <ul className="mt-4 grid gap-3">
               {contactItems.map((item) => (
