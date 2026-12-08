@@ -1,21 +1,30 @@
-import { Settings } from "lucide-react"
-
+import { DashboardPage } from "@/components/dashboard/dashboard-page"
 import {
-  DashboardEmptyState,
-  DashboardPage,
-} from "@/components/dashboard/dashboard-page"
+  ProfileSettingsForm,
+  type ProfileSettingsUser,
+} from "@/components/dashboard/profile-settings-form"
+import { getSessionUser } from "@/lib/auth-guard"
 
-export default function AdminSettingsPage() {
+export default async function AdminSettingsPage() {
+  const user = await getSessionUser()
+
+  const profile: ProfileSettingsUser = {
+    name: user.name,
+    email: user.email,
+    image: user.image ?? null,
+    phone: user.phone ?? null,
+    city: user.city ?? null,
+    bio: user.bio ?? null,
+    businessName: user.businessName ?? null,
+    weddingDate: user.weddingDate ?? null,
+  }
+
   return (
     <DashboardPage
-      title="Profile Settings"
-      description="Update your admin profile, password, and account preferences."
+      title="Admin Profile Settings"
+      description="Update your name, contact details, and profile photo."
     >
-      <DashboardEmptyState
-        icon={Settings}
-        title="Profile settings are coming soon"
-        description="You will be able to update your admin account details from this page."
-      />
+      <ProfileSettingsForm role="admin" user={profile} />
     </DashboardPage>
   )
 }

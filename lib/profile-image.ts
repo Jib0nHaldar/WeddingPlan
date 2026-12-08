@@ -1,11 +1,12 @@
-const MAX_DIMENSION = 256
-const JPEG_QUALITY = 0.85
+const PROFILE_MAX_DIMENSION = 256
+const PROFILE_QUALITY = 0.85
 
-/**
- * Reads a picked image file and returns a small data URL that can be stored in
- * the user's `image` field and rendered in the navbar.
- */
-export async function fileToProfileImage(file: File) {
+const SERVICE_MAX_DIMENSION = 720
+const SERVICE_START_QUALITY = 0.72
+const SERVICE_MIN_QUALITY = 0.4
+const SERVICE_MAX_LENGTH = 300_000
+
+async function readImage(file: File) {
   const dataUrl = await new Promise<string>((resolve, reject) => {
     const reader = new FileReader()
     reader.onload = () => resolve(String(reader.result))
@@ -13,16 +14,22 @@ export async function fileToProfileImage(file: File) {
     reader.readAsDataURL(file)
   })
 
-  const image = await new Promise<HTMLImageElement>((resolve, reject) => {
+  return await new Promise<HTMLImageElement>((resolve, reject) => {
     const element = new Image()
     element.onload = () => resolve(element)
     element.onerror = () => reject(new Error("Invalid image"))
     element.src = dataUrl
   })
+}
 
+function renderImage(
+  image: HTMLImageElement,
+  maxDimension: number,
+  quality: number
+) {
   const scale = Math.min(
     1,
-    MAX_DIMENSION / Math.max(image.naturalWidth, image.naturalHeight)
+    maxDimension / Math.max(image.naturalWidth, image.naturalHeight)
   )
   const width = Math.max(1, Math.round(image.naturalWidth * scale))
   const height = Math.max(1, Math.round(image.naturalHeight * scale))
@@ -41,5 +48,37 @@ export async function fileToProfileImage(file: File) {
   context.fillRect(0, 0, width, height)
   context.drawImage(image, 0, 0, width, height)
 
-  return canvas.toDataURL("image/jpeg", JPEG_QUALITY)
+  return canvas.toDataURL("image/jpeg", quality)
+}
+
+/**
+ * Reads a picked image file and returns a small data URL that can be stored in
+ * the user's `image` field and rendered in the navbar.
+ */
+export async function fileToProfileImage(file: File) {
+  const image = await readImage(file)
+
+  return renderImage(image, PROFILE_MAX_DIMENSION, PROFILE_QUALITY)
+}
+
+/**
+ * Compresses a service photo to a data URL sized for a listing card. Quality is
+ * reduced until the result fits comfortably in a single Mongo document and
+ * server action request.
+ */
+export async function fileToServiceImage(file: File) {
+  const image = await readImage(file)
+  let quality = SERVICE_START_QUALITY
+  let dataUrl = renderImage(image, SERVICE_MAX_DIMENSION, quality)
+
+  while (dataUrl.length > SERVICE_MAX_LENGTH && quality > SERVICE_MIN_QUALITY) {
+    quality = Math.max(SERVICE_MIN_QUALITY, quality - 0.12)
+    dataUrl = renderImage(image, SERVICE_MAX_DIMENSION, quality)
+  }
+
+  if (dataUrl.length > SERVICE_MAX_LENGTH) {
+    dataUrl = renderImage(image, 520, SERVICE_MIN_QUALITY)
+  }
+
+  return dataUrl
 }

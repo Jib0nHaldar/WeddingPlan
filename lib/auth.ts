@@ -54,6 +54,11 @@ export const auth = betterAuth({
         required: false,
         input: true,
       },
+      businessName: {
+        type: "string",
+        required: false,
+        input: true,
+      },
     },
   },
 

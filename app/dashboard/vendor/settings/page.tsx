@@ -1,21 +1,30 @@
-import { Settings } from "lucide-react"
-
+import { DashboardPage } from "@/components/dashboard/dashboard-page"
 import {
-  DashboardEmptyState,
-  DashboardPage,
-} from "@/components/dashboard/dashboard-page"
+  ProfileSettingsForm,
+  type ProfileSettingsUser,
+} from "@/components/dashboard/profile-settings-form"
+import { getSessionUser } from "@/lib/auth-guard"
 
-export default function VendorSettingsPage() {
+export default async function VendorSettingsPage() {
+  const user = await getSessionUser()
+
+  const profile: ProfileSettingsUser = {
+    name: user.name,
+    email: user.email,
+    image: user.image ?? null,
+    phone: user.phone ?? null,
+    city: user.city ?? null,
+    bio: user.bio ?? null,
+    businessName: user.businessName ?? null,
+    weddingDate: user.weddingDate ?? null,
+  }
+
   return (
     <DashboardPage
-      title="Profile Settings"
-      description="Update your business details, password, and account preferences."
+      title="Vendor Profile Settings"
+      description="Update your studio name, bio, location, and profile photo."
     >
-      <DashboardEmptyState
-        icon={Settings}
-        title="Profile settings are coming soon"
-        description="You will be able to update your vendor profile from this page."
-      />
+      <ProfileSettingsForm role="vendor" user={profile} />
     </DashboardPage>
   )
 }

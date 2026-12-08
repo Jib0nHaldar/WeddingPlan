@@ -86,6 +86,11 @@ export const dashboardNav: Record<
         href: "/dashboard/admin/transactions",
         icon: ReceiptText,
       },
+      {
+        label: "Profile Settings",
+        href: "/dashboard/admin/settings",
+        icon: Settings,
+      },
     ],
   },
 }

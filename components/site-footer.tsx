@@ -2,6 +2,7 @@ import Link from "next/link"
 import { Clock, Mail, MapPin, Phone } from "lucide-react"
 
 import { SiteLogo } from "@/components/site-logo"
+import { serviceCategories } from "@/lib/service-categories"
 
 const footerLinks = [
   { label: "Home", href: "/" },
@@ -11,13 +12,7 @@ const footerLinks = [
   { label: "Create Account", href: "/sign-up" },
 ] as const
 
-const categoryLinks = [
-  { label: "Photography & Videography", href: "/services/photography" },
-  { label: "Wedding Venues", href: "/services/venues" },
-  { label: "Decoration & Florists", href: "/services/florists" },
-  { label: "Catering Services", href: "/services/catering" },
-  { label: "Makeup & Styling", href: "/services/makeup" },
-] as const
+const categoryLinks = serviceCategories
 
 const contactItems = [
   {

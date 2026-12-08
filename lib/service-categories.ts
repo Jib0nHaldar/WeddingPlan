@@ -1,0 +1,37 @@
+export const serviceCategories = [
+  {
+    value: "photography",
+    label: "Photography & Videography",
+    href: "/services/photography",
+  },
+  {
+    value: "venues",
+    label: "Wedding Venues",
+    href: "/services/venues",
+  },
+  {
+    value: "florists",
+    label: "Decoration & Florists",
+    href: "/services/florists",
+  },
+  {
+    value: "catering",
+    label: "Catering Services",
+    href: "/services/catering",
+  },
+  {
+    value: "makeup",
+    label: "Makeup & Styling",
+    href: "/services/makeup",
+  },
+] as const
+
+export type ServiceCategory = (typeof serviceCategories)[number]["value"]
+
+export function isServiceCategory(value: unknown): value is ServiceCategory {
+  return serviceCategories.some((category) => category.value === value)
+}
+
+export function getServiceCategory(value: unknown) {
+  return serviceCategories.find((category) => category.value === value)
+}
