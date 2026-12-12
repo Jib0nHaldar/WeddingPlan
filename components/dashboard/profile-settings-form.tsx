@@ -19,6 +19,10 @@ import { authClient } from "@/lib/auth-client"
 import { fileToProfileImage } from "@/lib/profile-image"
 import type { AppRole } from "@/lib/roles"
 import { cn } from "@/lib/utils"
+import {
+  normalizeVendorPlan,
+  vendorPlanLabel,
+} from "@/lib/vendor-plan"
 
 export type ProfileSettingsUser = {
   name: string
@@ -29,6 +33,7 @@ export type ProfileSettingsUser = {
   bio: string | null
   businessName: string | null
   weddingDate: string | null
+  vendorPlan?: string | null
 }
 
 type ProfileValues = {
@@ -227,7 +232,7 @@ export function ProfileSettingsForm({
           </span>
           {role === "vendor" ? (
             <span className="rounded-full border border-border bg-background px-2.5 py-1 text-xs font-medium text-muted-foreground">
-              Free Plan
+              {vendorPlanLabel(normalizeVendorPlan(user.vendorPlan))}
             </span>
           ) : null}
         </div>

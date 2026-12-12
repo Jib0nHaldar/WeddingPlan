@@ -19,3 +19,9 @@ To use the components in your app, import them as follows:
 ```tsx
 import { Button } from "@/components/ui/button";
 ```
+
+## Service image uploads
+
+Vendor service images upload to [ImgBB](https://api.imgbb.com/) and only the
+returned public URL is stored in the service document. Set `IMGBB_API_KEY` in
+`.env` before publishing services with images.

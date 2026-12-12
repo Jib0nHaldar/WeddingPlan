@@ -7,8 +7,10 @@ import {
   CheckCircle2,
   ImagePlus,
   Loader2,
+  Save,
   Send,
   ShieldCheck,
+  Sparkles,
   TriangleAlert,
   X,
 } from "lucide-react"
@@ -24,15 +26,24 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
-import { fileToServiceImage } from "@/lib/profile-image"
+import { dataUrlToFile, fileToServiceImage } from "@/lib/profile-image"
 import {
   isServiceCategory,
   serviceCategories,
   type ServiceCategory,
 } from "@/lib/service-categories"
 import { parseServiceDraft, SERVICE_LIMITS } from "@/lib/service-form"
+import type { VendorServiceSummary } from "@/lib/services"
 import { cn } from "@/lib/utils"
-import { createVendorService } from "@/lib/vendor-service-actions"
+import {
+  createVendorService,
+  updateVendorServiceAction,
+} from "@/lib/vendor-service-actions"
+import {
+  activeServiceLimit,
+  FREE_ACTIVE_SERVICE_LIMIT,
+  type VendorPlan,
+} from "@/lib/vendor-plan"
 
 const ACCEPTED_IMAGE_TYPES = ["image/png", "image/jpeg", "image/webp"]
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024
@@ -42,19 +53,43 @@ type Feedback = {
   text: string
 }
 
-export function AddServiceForm() {
+type ServiceFormProps = {
+  mode: "create" | "edit"
+  service?: VendorServiceSummary
+  plan?: VendorPlan
+  activeCount?: number
+}
+
+export function ServiceForm({
+  mode,
+  service,
+  plan,
+  activeCount = 0,
+}: ServiceFormProps) {
   const router = useRouter()
   const fileInputRef = React.useRef<HTMLInputElement>(null)
 
-  const [name, setName] = React.useState("")
-  const [category, setCategory] = React.useState<ServiceCategory | "">("")
-  const [price, setPrice] = React.useState("")
-  const [location, setLocation] = React.useState("")
-  const [description, setDescription] = React.useState("")
-  const [images, setImages] = React.useState<string[]>([])
-  const [isProcessingImages, setIsProcessingImages] = React.useState(false)
+  const [name, setName] = React.useState(service?.name ?? "")
+  const [category, setCategory] = React.useState<ServiceCategory | "">(
+    service?.category ?? ""
+  )
+  const [price, setPrice] = React.useState(
+    service ? String(service.price) : ""
+  )
+  const [location, setLocation] = React.useState(service?.location ?? "")
+  const [description, setDescription] = React.useState(
+    service?.description ?? ""
+  )
+  const [images, setImages] = React.useState<string[]>(
+    service?.images.slice(0, SERVICE_LIMITS.maxImages) ?? []
+  )
+  const [isUploading, setIsUploading] = React.useState(false)
   const [isSubmitting, setIsSubmitting] = React.useState(false)
   const [feedback, setFeedback] = React.useState<Feedback | null>(null)
+
+  const limit = plan ? activeServiceLimit(plan) : null
+  const atPlanLimit =
+    mode === "create" && limit !== null && activeCount >= limit
 
   function handleCategoryChange(value: string | null) {
     if (value && isServiceCategory(value)) {
@@ -62,77 +97,86 @@ export function AddServiceForm() {
     }
   }
 
-  function removeImage(index: number) {
-    setImages((current) => current.filter((_, position) => position !== index))
+  function removeImage() {
+    setImages([])
   }
 
-  async function handleImagesChange(
-    event: React.ChangeEvent<HTMLInputElement>
-  ) {
-    const files = Array.from(event.target.files ?? [])
+  async function handleImageChange(event: React.ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0]
     event.target.value = ""
 
-    if (files.length === 0) {
+    if (!file) {
       return
     }
 
-    const remaining = SERVICE_LIMITS.maxImages - images.length
-
-    if (remaining <= 0) {
-      setFeedback({
-        tone: "error",
-        text: `You can add up to ${SERVICE_LIMITS.maxImages} photos.`,
-      })
+    if (!ACCEPTED_IMAGE_TYPES.includes(file.type)) {
+      setFeedback({ tone: "error", text: "Please choose a PNG, JPG or WebP image." })
       return
     }
 
-    setIsProcessingImages(true)
+    if (file.size > MAX_IMAGE_BYTES) {
+      setFeedback({ tone: "error", text: "The image must be 5MB or smaller." })
+      return
+    }
+
+    setIsUploading(true)
     setFeedback(null)
 
     try {
-      const processed: string[] = []
+      const preview = await fileToServiceImage(file)
+      const upload = await dataUrlToFile(preview, "service-image.jpg")
+      const body = new FormData()
+      body.append("file", upload)
 
-      for (const file of files.slice(0, remaining)) {
-        if (!ACCEPTED_IMAGE_TYPES.includes(file.type)) {
-          setFeedback({
-            tone: "error",
-            text: "Please choose PNG, JPG or WebP photos.",
-          })
-          continue
-        }
+      const response = await fetch("/api/uploads/service-image", {
+        method: "POST",
+        body,
+      })
+      const payload: unknown = await response.json().catch(() => null)
+      const url =
+        typeof payload === "object" && payload !== null && "url" in payload
+          ? (payload as { url?: unknown }).url
+          : null
 
-        if (file.size > MAX_IMAGE_BYTES) {
-          setFeedback({
-            tone: "error",
-            text: "Each photo must be 5MB or smaller.",
-          })
-          continue
-        }
+      if (!response.ok || typeof url !== "string") {
+        const error =
+          typeof payload === "object" && payload !== null && "error" in payload
+            ? (payload as { error?: unknown }).error
+            : null
 
-        try {
-          processed.push(await fileToServiceImage(file))
-        } catch {
-          setFeedback({
-            tone: "error",
-            text: "Could not process one of those photos. Please try another.",
-          })
-        }
-      }
-
-      if (processed.length > 0) {
-        setImages((current) =>
-          [...current, ...processed].slice(0, SERVICE_LIMITS.maxImages)
+        throw new Error(
+          typeof error === "string"
+            ? error
+            : "We couldn't upload that image. Please try again."
         )
       }
+
+      setImages([url])
+    } catch (error) {
+      setFeedback({
+        tone: "error",
+        text:
+          error instanceof Error && error.message !== "Failed to fetch"
+            ? error.message
+            : "We couldn't upload that image. Please try again.",
+      })
     } finally {
-      setIsProcessingImages(false)
+      setIsUploading(false)
     }
   }
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
 
-    if (isSubmitting || isProcessingImages) {
+    if (isSubmitting || isUploading) {
+      return
+    }
+
+    if (atPlanLimit) {
+      setFeedback({
+        tone: "error",
+        text: "Upgrade to Premium or deactivate a service before publishing another one.",
+      })
       return
     }
 
@@ -154,7 +198,13 @@ export function AddServiceForm() {
     setFeedback(null)
 
     try {
-      const result = await createVendorService(parsed.value)
+      const result =
+        mode === "edit" && service
+          ? await updateVendorServiceAction({
+              serviceId: service.id,
+              ...parsed.value,
+            })
+          : await createVendorService(parsed.value)
 
       if (!result.ok) {
         setFeedback({ tone: "error", text: result.error })
@@ -163,7 +213,10 @@ export function AddServiceForm() {
 
       setFeedback({
         tone: "success",
-        text: "Service submitted for review. Taking you to your services…",
+        text:
+          mode === "edit"
+            ? "Changes saved and sent for review. Taking you to your services…"
+            : "Service submitted for review. Taking you to your services…",
       })
       router.push("/dashboard/vendor/services")
       router.refresh()
@@ -179,6 +232,24 @@ export function AddServiceForm() {
 
   return (
     <form onSubmit={handleSubmit} noValidate className="space-y-6">
+      {atPlanLimit ? (
+        <div className="flex flex-col gap-3 rounded-2xl border border-amber-300/60 bg-amber-50 px-5 py-4 text-sm text-amber-900 sm:flex-row sm:items-center sm:justify-between dark:border-amber-400/30 dark:bg-amber-500/10 dark:text-amber-200">
+          <p className="flex items-start gap-2">
+            <TriangleAlert className="mt-0.5 size-4 shrink-0" />
+            Your Free Plan includes {FREE_ACTIVE_SERVICE_LIMIT} active services.
+            Deactivate a service or upgrade to Premium to publish another.
+          </p>
+          <Button
+            className="h-9 shrink-0 rounded-full bg-amber-900 px-4 text-white hover:bg-amber-900/90 dark:bg-amber-200 dark:text-amber-950 dark:hover:bg-amber-200/90"
+            nativeButton={false}
+            render={<Link href="/dashboard/vendor/subscription" />}
+          >
+            <Sparkles className="size-4" />
+            Upgrade to Premium
+          </Button>
+        </div>
+      ) : null}
+
       <section className="overflow-hidden rounded-2xl border border-border/70 bg-card shadow-xs">
         <div className="border-b border-border/70 px-5 py-5 sm:px-6">
           <h2 className="font-serif text-2xl font-semibold text-foreground">
@@ -292,80 +363,86 @@ export function AddServiceForm() {
 
       <section className="overflow-hidden rounded-2xl border border-border/70 bg-card shadow-xs">
         <div className="border-b border-border/70 px-5 py-5 sm:px-6">
-          <div className="flex items-center gap-2">
-            <h2 className="font-serif text-2xl font-semibold text-foreground">
-              Photos
-            </h2>
-            <span className="rounded-full bg-muted px-2 py-0.5 text-[0.7rem] font-medium text-muted-foreground">
-              Optional
-            </span>
-          </div>
+          <h2 className="font-serif text-2xl font-semibold text-foreground">
+            Service image
+          </h2>
           <p className="mt-1 max-w-2xl text-sm leading-6 text-muted-foreground">
-            Add up to {SERVICE_LIMITS.maxImages} photos of your work. The first
-            photo becomes the cover of your listing.
+            Upload one cover image for your listing. It appears on your service
+            card and search results.
           </p>
         </div>
 
         <div className="px-5 py-5 sm:px-6">
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            {images.map((image, index) => (
-              <div
-                key={index}
-                className="group relative aspect-[4/3] overflow-hidden rounded-xl border border-border/70 bg-muted"
-              >
+          <div className="grid max-w-sm grid-cols-1">
+            {images[0] ? (
+              <div className="group relative aspect-[4/3] overflow-hidden rounded-xl border border-border/70 bg-muted">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
-                  src={image}
-                  alt={`Service photo ${index + 1}`}
+                  src={images[0]}
+                  alt="Service cover"
                   className="size-full object-cover"
                 />
-                {index === 0 ? (
-                  <span className="absolute bottom-2 left-2 rounded-full bg-black/60 px-2 py-0.5 text-[0.65rem] font-medium text-white">
-                    Cover
-                  </span>
-                ) : null}
+                <span className="absolute bottom-2 left-2 rounded-full bg-black/60 px-2 py-0.5 text-[0.65rem] font-medium text-white">
+                  Cover
+                </span>
                 <button
                   type="button"
-                  onClick={() => removeImage(index)}
-                  aria-label={`Remove photo ${index + 1}`}
+                  onClick={removeImage}
+                  aria-label="Remove service image"
                   className="absolute top-2 right-2 flex size-7 items-center justify-center rounded-full bg-black/60 text-white transition-colors hover:bg-black/80 focus-visible:ring-3 focus-visible:ring-white/60 focus-visible:outline-none"
                 >
                   <X className="size-4" />
                 </button>
               </div>
-            ))}
-
-            {images.length < SERVICE_LIMITS.maxImages ? (
+            ) : (
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                disabled={isProcessingImages}
+                disabled={isUploading}
                 className="flex aspect-[4/3] flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border bg-muted/30 text-muted-foreground transition-colors outline-none hover:border-brand/40 hover:bg-brand-soft/40 hover:text-brand focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-wait disabled:opacity-70"
               >
-                {isProcessingImages ? (
+                {isUploading ? (
                   <Loader2 className="size-5 animate-spin" />
                 ) : (
                   <ImagePlus className="size-5" />
                 )}
                 <span className="text-xs font-medium">
-                  {isProcessingImages ? "Processing…" : "Add photos"}
+                  {isUploading ? "Uploading…" : "Upload image"}
                 </span>
               </button>
-            ) : null}
+            )}
           </div>
+
+          {images[0] ? (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={isUploading}
+              className="mt-3 h-8 rounded-full px-3"
+              onClick={() => fileInputRef.current?.click()}
+            >
+              {isUploading ? (
+                <Loader2 className="size-3.5 animate-spin" />
+              ) : (
+                <ImagePlus className="size-3.5" />
+              )}
+              {isUploading ? "Uploading…" : "Replace image"}
+            </Button>
+          ) : null}
 
           <input
             ref={fileInputRef}
             type="file"
             accept={ACCEPTED_IMAGE_TYPES.join(",")}
-            multiple
             className="sr-only"
-            aria-label="Choose service photos"
-            onChange={handleImagesChange}
+            aria-label="Choose a service image"
+            onChange={handleImageChange}
           />
 
           <p className="mt-3 text-xs leading-4 text-muted-foreground">
-            PNG, JPG or WebP, up to 5MB each. Photos are resized automatically.
+            PNG, JPG or WebP, up to 5MB. Images are compressed and hosted
+            automatically.
           </p>
         </div>
       </section>
@@ -393,8 +470,9 @@ export function AddServiceForm() {
             ) : (
               <p className="flex items-start gap-2 text-xs leading-5 text-muted-foreground">
                 <ShieldCheck className="mt-0.5 size-4 shrink-0 text-brand" />
-                Your listing is reviewed by the WeddingPlan team before it goes
-                live, so couples only see verified services.
+                {mode === "edit"
+                  ? "Saving changes sends the listing back for review so couples only see verified services."
+                  : "Your listing is reviewed by the WeddingPlan team before it goes live, so couples only see verified services."}
               </p>
             )}
           </div>
@@ -410,15 +488,21 @@ export function AddServiceForm() {
             </Button>
             <Button
               type="submit"
-              disabled={isSubmitting || isProcessingImages}
+              disabled={isSubmitting || isUploading || atPlanLimit}
               className="h-9 rounded-full bg-brand px-4 text-brand-foreground hover:bg-brand/90"
             >
               {isSubmitting ? (
                 <Loader2 className="size-4 animate-spin" />
+              ) : mode === "edit" ? (
+                <Save className="size-4" />
               ) : (
                 <Send className="size-4" />
               )}
-              {isSubmitting ? "Publishing…" : "Publish for review"}
+              {isSubmitting
+                ? "Saving…"
+                : mode === "edit"
+                  ? "Save changes"
+                  : "Publish for review"}
             </Button>
           </div>
         </div>

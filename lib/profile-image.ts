@@ -63,8 +63,7 @@ export async function fileToProfileImage(file: File) {
 
 /**
  * Compresses a service photo to a data URL sized for a listing card. Quality is
- * reduced until the result fits comfortably in a single Mongo document and
- * server action request.
+ * reduced until the result is small enough to upload comfortably.
  */
 export async function fileToServiceImage(file: File) {
   const image = await readImage(file)
@@ -81,4 +80,14 @@ export async function fileToServiceImage(file: File) {
   }
 
   return dataUrl
+}
+
+/** Converts a compressed data URL back into a file for the upload endpoint. */
+export async function dataUrlToFile(dataUrl: string, filename: string) {
+  const response = await fetch(dataUrl)
+  const blob = await response.blob()
+
+  return new File([blob], filename, {
+    type: blob.type || "image/jpeg",
+  })
 }

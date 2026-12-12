@@ -17,6 +17,7 @@ export default async function VendorSettingsPage() {
     bio: user.bio ?? null,
     businessName: user.businessName ?? null,
     weddingDate: user.weddingDate ?? null,
+    vendorPlan: user.vendorPlan ?? null,
   }
 
   return (

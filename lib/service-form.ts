@@ -11,9 +11,8 @@ export const SERVICE_LIMITS = {
   descriptionMin: 20,
   descriptionMax: 1000,
   maxPrice: 1_000_000,
-  maxImages: 4,
-  maxImageLength: 400_000,
-  maxImagesTotalLength: 1_000_000,
+  maxImages: 1,
+  maxImageUrlLength: 2_048,
 } as const
 
 export type ServiceDraft = {
@@ -33,9 +32,27 @@ function fail(error: string): ServiceDraftResult {
 }
 
 /**
- * Validates the small, flat shape submitted by the add-service form. Shared by
- * the client form (for instant feedback) and the server action (as the source
- * of truth) so both agree on the limits.
+ * Images are uploaded to the image host before the draft is submitted, so the
+ * service only stores absolute http(s) URLs (e.g. ImgBB).
+ */
+export function isServiceImageUrl(value: string) {
+  if (value.length > SERVICE_LIMITS.maxImageUrlLength) {
+    return false
+  }
+
+  try {
+    const url = new URL(value)
+
+    return url.protocol === "https:" || url.protocol === "http:"
+  } catch {
+    return false
+  }
+}
+
+/**
+ * Validates the small, flat shape submitted by the add/edit service form.
+ * Shared by the client form (for instant feedback) and the server action (as
+ * the source of truth) so both agree on the limits.
  */
 export function parseServiceDraft(input: {
   name: unknown
@@ -104,30 +121,18 @@ export function parseServiceDraft(input: {
     )
   }
 
-  const images = Array.isArray(input.images) ? input.images : []
+  const images = Array.isArray(input.images)
+    ? input.images.filter((image): image is string => typeof image === "string")
+    : []
 
   if (images.length > SERVICE_LIMITS.maxImages) {
-    return fail(`Add up to ${SERVICE_LIMITS.maxImages} photos.`)
+    return fail(`Add up to ${SERVICE_LIMITS.maxImages} service image.`)
   }
 
-  if (
-    !images.every(
-      (image) =>
-        typeof image === "string" &&
-        image.startsWith("data:image/") &&
-        image.length <= SERVICE_LIMITS.maxImageLength
-    )
-  ) {
+  if (!images.every(isServiceImageUrl)) {
     return fail(
-      "One of those photos could not be processed. Please add it again."
+      "That image could not be uploaded. Please add it again and try once more."
     )
-  }
-
-  if (
-    images.reduce((total, image) => total + image.length, 0) >
-    SERVICE_LIMITS.maxImagesTotalLength
-  ) {
-    return fail("Those photos are too large together. Try fewer photos.")
   }
 
   return {
@@ -138,7 +143,7 @@ export function parseServiceDraft(input: {
       price: Math.round(price),
       location,
       description,
-      images: images as string[],
+      images,
     },
   }
 }

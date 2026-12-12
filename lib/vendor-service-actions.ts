@@ -6,9 +6,72 @@ import { headers } from "next/headers"
 import { auth } from "@/lib/auth"
 import { normalizeRole } from "@/lib/roles"
 import { parseServiceDraft } from "@/lib/service-form"
-import { insertVendorService } from "@/lib/services"
+import {
+  countActiveServices,
+  deleteVendorService,
+  getVendorService,
+  insertVendorService,
+  setVendorServiceActive,
+  updateVendorService,
+} from "@/lib/services"
+import {
+  activeServiceLimit,
+  normalizeVendorPlan,
+  type VendorPlan,
+} from "@/lib/vendor-plan"
 
-type CreateServiceResult = { ok: true } | { ok: false; error: string }
+type ServiceActionResult = { ok: true } | { ok: false; error: string }
+
+type VendorSession = {
+  userId: string
+  userName: string
+  plan: VendorPlan
+}
+
+async function getVendorSession(): Promise<
+  { ok: true; session: VendorSession } | { ok: false; error: string }
+> {
+  const session = await auth.api.getSession({ headers: await headers() })
+
+  if (!session) {
+    return { ok: false, error: "Your session expired. Please sign in again." }
+  }
+
+  if (normalizeRole(session.user.role) !== "vendor") {
+    return {
+      ok: false,
+      error: "Only vendor accounts can manage wedding services.",
+    }
+  }
+
+  return {
+    ok: true,
+    session: {
+      userId: session.user.id,
+      userName: session.user.name,
+      plan: normalizeVendorPlan(session.user.vendorPlan),
+    },
+  }
+}
+
+function revalidateVendorServices() {
+  revalidatePath("/dashboard/vendor")
+  revalidatePath("/dashboard/vendor/services")
+  revalidatePath("/dashboard/vendor/subscription")
+}
+
+async function isUnderActiveServiceLimit(
+  vendorId: string,
+  plan: VendorPlan
+) {
+  const limit = activeServiceLimit(plan)
+
+  if (limit === null) {
+    return true
+  }
+
+  return (await countActiveServices(vendorId)) < limit
+}
 
 export async function createVendorService(input: {
   name: unknown
@@ -17,21 +80,61 @@ export async function createVendorService(input: {
   location: unknown
   description: unknown
   images: unknown
-}): Promise<CreateServiceResult> {
-  const session = await auth.api.getSession({ headers: await headers() })
+}): Promise<ServiceActionResult> {
+  const current = await getVendorSession()
 
-  if (!session) {
+  if (!current.ok) {
+    return current
+  }
+
+  const parsed = parseServiceDraft(input)
+
+  if (!parsed.ok) {
+    return { ok: false, error: parsed.error }
+  }
+
+  if (!(await isUnderActiveServiceLimit(current.session.userId, current.session.plan))) {
     return {
       ok: false,
-      error: "Your session expired. Please sign in again.",
+      error:
+        "Your Free Plan allows up to 3 active services. Upgrade to Premium or deactivate a service first.",
     }
   }
 
-  if (normalizeRole(session.user.role) !== "vendor") {
+  try {
+    await insertVendorService({
+      vendorId: current.session.userId,
+      vendorName: current.session.userName,
+      draft: parsed.value,
+    })
+
+    revalidateVendorServices()
+
+    return { ok: true }
+  } catch {
     return {
       ok: false,
-      error: "Only vendor accounts can publish wedding services.",
+      error: "We couldn't save your service. Please try again.",
     }
+  }
+}
+
+export async function updateVendorServiceAction({
+  serviceId,
+  ...input
+}: {
+  serviceId: string
+  name: unknown
+  category: unknown
+  price: unknown
+  location: unknown
+  description: unknown
+  images: unknown
+}): Promise<ServiceActionResult> {
+  const current = await getVendorSession()
+
+  if (!current.ok) {
+    return current
   }
 
   const parsed = parseServiceDraft(input)
@@ -41,20 +144,115 @@ export async function createVendorService(input: {
   }
 
   try {
-    await insertVendorService({
-      vendorId: session.user.id,
-      vendorName: session.user.name,
+    const result = await updateVendorService({
+      vendorId: current.session.userId,
+      serviceId,
       draft: parsed.value,
     })
 
-    revalidatePath("/dashboard/vendor/services")
-    revalidatePath("/dashboard/vendor")
+    if (!result.ok) {
+      return result
+    }
+
+    revalidateVendorServices()
 
     return { ok: true }
   } catch {
     return {
       ok: false,
-      error: "We couldn't save your service. Please try again.",
+      error: "We couldn't update your service. Please try again.",
+    }
+  }
+}
+
+export async function deleteVendorServiceAction(
+  serviceId: string
+): Promise<ServiceActionResult> {
+  const current = await getVendorSession()
+
+  if (!current.ok) {
+    return current
+  }
+
+  try {
+    const result = await deleteVendorService({
+      vendorId: current.session.userId,
+      serviceId,
+    })
+
+    if (!result.ok) {
+      return result
+    }
+
+    revalidateVendorServices()
+
+    return { ok: true }
+  } catch {
+    return {
+      ok: false,
+      error: "We couldn't delete that service. Please try again.",
+    }
+  }
+}
+
+export async function setVendorServiceActiveAction({
+  serviceId,
+  active,
+}: {
+  serviceId: string
+  active: boolean
+}): Promise<ServiceActionResult> {
+  const current = await getVendorSession()
+
+  if (!current.ok) {
+    return current
+  }
+
+  try {
+    const service = await getVendorService(
+      current.session.userId,
+      serviceId
+    )
+
+    if (!service) {
+      return { ok: false, error: "That service could not be found." }
+    }
+
+    if (service.active === active) {
+      return { ok: true }
+    }
+
+    if (
+      active &&
+      !(await isUnderActiveServiceLimit(
+        current.session.userId,
+        current.session.plan
+      ))
+    ) {
+      return {
+        ok: false,
+        error:
+          "Your Free Plan allows up to 3 active services. Upgrade to Premium or deactivate another service first.",
+      }
+    }
+
+    const result = await setVendorServiceActive({
+      vendorId: current.session.userId,
+      serviceId,
+      active,
+    })
+
+    if (!result.ok) {
+      return result
+    }
+
+    revalidateVendorServices()
+
+    return { ok: true }
+  } catch {
+    return {
+      ok: false,
+      error: "We couldn't update availability. Please try again.",
     }
   }
 }
