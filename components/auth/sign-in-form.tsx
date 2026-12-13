@@ -12,7 +12,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { authClient } from "@/lib/auth-client"
 
-export function SignInForm() {
+export function SignInForm({ callbackURL = "/" }: { callbackURL?: string }) {
   const router = useRouter()
   const [showPassword, setShowPassword] = React.useState(false)
   const [isSubmitting, setIsSubmitting] = React.useState(false)
@@ -46,7 +46,7 @@ export function SignInForm() {
         return
       }
 
-      router.push("/")
+      router.push(callbackURL)
       router.refresh()
     } catch {
       setErrorMessage("Something went wrong. Please try again.")

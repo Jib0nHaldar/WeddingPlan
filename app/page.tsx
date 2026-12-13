@@ -3,6 +3,7 @@ import Link from "next/link"
 import { ArrowRight, ShieldCheck, Sparkles } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
+import { HomeHighlights } from "@/components/home/home-highlights"
 
 const stats = [
   { value: "6+", label: "Curated categories" },
@@ -123,6 +124,7 @@ export default function Page() {
           </div>
         </div>
       </section>
+      <HomeHighlights />
     </main>
   )
 }

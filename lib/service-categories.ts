@@ -2,27 +2,27 @@ export const serviceCategories = [
   {
     value: "photography",
     label: "Photography & Videography",
-    href: "/services/photography",
+    href: "/services?category=photography",
   },
   {
     value: "venues",
     label: "Wedding Venues",
-    href: "/services/venues",
+    href: "/services?category=venues",
   },
   {
     value: "florists",
     label: "Decoration & Florists",
-    href: "/services/florists",
+    href: "/services?category=florists",
   },
   {
     value: "catering",
     label: "Catering Services",
-    href: "/services/catering",
+    href: "/services?category=catering",
   },
   {
     value: "makeup",
     label: "Makeup & Styling",
-    href: "/services/makeup",
+    href: "/services?category=makeup",
   },
 ] as const
 

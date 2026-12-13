@@ -7,6 +7,21 @@ export const metadata: Metadata = {
   description: "Sign in to your WeddingPlan account.",
 }
 
-export default function SignInPage() {
-  return <SignInForm />
+export default async function SignInPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ callbackURL?: string | string[] }>
+}) {
+  const params = await searchParams
+  const requestedCallback = Array.isArray(params.callbackURL)
+    ? params.callbackURL[0]
+    : params.callbackURL
+  const callbackURL =
+    requestedCallback?.startsWith("/") &&
+    !requestedCallback.startsWith("//") &&
+    !requestedCallback.includes("\\")
+      ? requestedCallback
+      : "/"
+
+  return <SignInForm callbackURL={callbackURL} />
 }
