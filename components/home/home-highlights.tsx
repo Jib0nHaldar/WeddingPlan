@@ -44,7 +44,7 @@ const steps = [
     number: "01",
     title: "Discover services",
     description:
-      "Browse approved photography, venues, florists, catering, and styling services by category and location.",
+      "Browse approved photography, venues, florists, catering, makeup, and fashion services by category and location.",
     icon: Search,
   },
   {

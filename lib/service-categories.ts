@@ -11,7 +11,7 @@ export const serviceCategories = [
   },
   {
     value: "florists",
-    label: "Decoration & Florists",
+    label: "Decoration & Florist",
     href: "/services?category=florists",
   },
   {
@@ -23,6 +23,11 @@ export const serviceCategories = [
     value: "makeup",
     label: "Makeup & Styling",
     href: "/services?category=makeup",
+  },
+  {
+    value: "fashion",
+    label: "Wedding Fashion",
+    href: "/services?category=fashion",
   },
 ] as const
 

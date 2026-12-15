@@ -152,7 +152,7 @@ export function SignInForm({ callbackURL = "/" }: { callbackURL?: string }) {
           <span className="h-px flex-1 bg-border" />
         </div>
 
-        <GoogleButton label="Sign in with Google" />
+        <GoogleButton label="Sign in with Google" callbackURL={callbackURL} />
       </form>
     </AuthCard>
   )

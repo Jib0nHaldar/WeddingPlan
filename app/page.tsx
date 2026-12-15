@@ -4,6 +4,11 @@ import { ArrowRight, ShieldCheck, Sparkles } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { HomeHighlights } from "@/components/home/home-highlights"
+import {
+  FeaturedWeddingServices,
+  WeddingServiceCategoriesSection,
+} from "@/components/home/home-marketplace-sections"
+import { getPublicServices } from "@/lib/services"
 
 const stats = [
   { value: "6+", label: "Curated categories" },
@@ -11,7 +16,10 @@ const stats = [
   { value: "Direct", label: "Booking requests" },
 ] as const
 
-export default function Page() {
+export default async function Page() {
+  const services = await getPublicServices()
+  const featuredServices = services.slice(0, 6)
+
   return (
     <main>
       <section className="relative isolate overflow-hidden bg-[#1b0a10]">
@@ -124,6 +132,8 @@ export default function Page() {
           </div>
         </div>
       </section>
+      <FeaturedWeddingServices services={featuredServices} />
+      <WeddingServiceCategoriesSection services={services} />
       <HomeHighlights />
     </main>
   )

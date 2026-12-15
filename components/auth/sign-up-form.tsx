@@ -325,7 +325,7 @@ export function SignUpForm({ defaultRole = "customer" }: SignUpFormProps) {
           <span className="h-px flex-1 bg-border" />
         </div>
 
-        <GoogleButton label="Sign up with Google" />
+        <GoogleButton label="Sign up with Google" role={role} />
       </form>
     </AuthCard>
   )

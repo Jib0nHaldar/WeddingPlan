@@ -7,7 +7,7 @@ import { isServiceCategory } from "@/lib/service-categories"
 export const metadata: Metadata = {
   title: "Browse Wedding Services | WedPlan",
   description:
-    "Explore approved wedding venues, photographers, florists, caterers, and stylists on WedPlan.",
+    "Explore approved wedding venues, photographers, florists, caterers, stylists, and fashion services on WedPlan.",
 }
 
 export default async function ServicesPage({

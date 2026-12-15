@@ -1,4 +1,10 @@
+"use client"
+
+import * as React from "react"
+import { Loader2 } from "lucide-react"
+
 import { Button } from "@/components/ui/button"
+import { authClient } from "@/lib/auth-client"
 
 function GoogleIcon({ className }: { className?: string }) {
   return (
@@ -28,15 +34,62 @@ function GoogleIcon({ className }: { className?: string }) {
   )
 }
 
-export function GoogleButton({ label }: { label: string }) {
+export function GoogleButton({
+  label,
+  callbackURL = "/",
+  role,
+}: {
+  label: string
+  callbackURL?: string
+  role?: "customer" | "vendor"
+}) {
+  const [isLoading, setIsLoading] = React.useState(false)
+  const [errorMessage, setErrorMessage] = React.useState<string | null>(null)
+
+  async function handleGoogleSignIn() {
+    setIsLoading(true)
+    setErrorMessage(null)
+
+    try {
+      const { error } = await authClient.signIn.social({
+        provider: "google",
+        callbackURL,
+        ...(role ? { additionalData: { role } } : {}),
+      })
+
+      if (error) {
+        setErrorMessage(
+          error.message ?? "Google sign-in failed. Please try again."
+        )
+      }
+    } catch {
+      setErrorMessage("Google sign-in failed. Please try again.")
+    } finally {
+      setIsLoading(false)
+    }
+  }
+
   return (
-    <Button
-      type="button"
-      variant="outline"
-      className="h-11 w-full rounded-full bg-background text-sm font-medium"
-    >
-      <GoogleIcon className="size-4" />
-      {label}
-    </Button>
+    <div className="grid gap-2">
+      <Button
+        type="button"
+        variant="outline"
+        disabled={isLoading}
+        onClick={handleGoogleSignIn}
+        className="h-11 w-full rounded-full bg-background text-sm font-medium"
+      >
+        {isLoading ? (
+          <Loader2 className="size-4 animate-spin" />
+        ) : (
+          <GoogleIcon className="size-4" />
+        )}
+        {isLoading ? "Connecting to Google..." : label}
+      </Button>
+      {errorMessage ? (
+        <p role="alert" className="text-center text-xs text-destructive">
+          {errorMessage}
+        </p>
+      ) : null}
+    </div>
   )
 }
