@@ -37,10 +37,12 @@ function GoogleIcon({ className }: { className?: string }) {
 export function GoogleButton({
   label,
   callbackURL = "/",
+  errorCallbackURL = "/sign-in?error=google-account-not-linked",
   role,
 }: {
   label: string
   callbackURL?: string
+  errorCallbackURL?: string
   role?: "customer" | "vendor"
 }) {
   const [isLoading, setIsLoading] = React.useState(false)
@@ -54,6 +56,7 @@ export function GoogleButton({
       const { error } = await authClient.signIn.social({
         provider: "google",
         callbackURL,
+        errorCallbackURL,
         ...(role ? { additionalData: { role } } : {}),
       })
 

@@ -11,6 +11,7 @@ import {
 } from "lucide-react"
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
+import { GoogleAccountLink } from "@/components/auth/google-account-link"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -19,10 +20,7 @@ import { authClient } from "@/lib/auth-client"
 import { fileToProfileImage } from "@/lib/profile-image"
 import type { AppRole } from "@/lib/roles"
 import { cn } from "@/lib/utils"
-import {
-  normalizeVendorPlan,
-  vendorPlanLabel,
-} from "@/lib/vendor-plan"
+import { normalizeVendorPlan, vendorPlanLabel } from "@/lib/vendor-plan"
 
 export type ProfileSettingsUser = {
   name: string
@@ -435,6 +433,16 @@ export function ProfileSettingsForm({
           )}
         </div>
       </form>
+
+      <div className="border-t border-border/70 px-5 py-5 sm:px-6">
+        <h3 className="text-sm font-semibold text-foreground">
+          Connected Accounts
+        </h3>
+        <p className="mt-1 mb-4 text-xs leading-5 text-muted-foreground">
+          Link a social account to use it for future sign-ins.
+        </p>
+        <GoogleAccountLink callbackURL={`/dashboard/${role}/settings`} />
+      </div>
     </section>
   )
 }

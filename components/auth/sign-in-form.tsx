@@ -12,7 +12,13 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { authClient } from "@/lib/auth-client"
 
-export function SignInForm({ callbackURL = "/" }: { callbackURL?: string }) {
+export function SignInForm({
+  callbackURL = "/",
+  googleAccountConflict = false,
+}: {
+  callbackURL?: string
+  googleAccountConflict?: boolean
+}) {
   const router = useRouter()
   const [showPassword, setShowPassword] = React.useState(false)
   const [isSubmitting, setIsSubmitting] = React.useState(false)
@@ -73,6 +79,15 @@ export function SignInForm({ callbackURL = "/" }: { callbackURL?: string }) {
       }
     >
       <form onSubmit={handleSubmit} className="mt-8 grid gap-5">
+        {googleAccountConflict ? (
+          <p
+            role="status"
+            className="rounded-xl border border-brand/20 bg-brand-soft/40 px-3.5 py-2.5 text-sm leading-5 text-foreground"
+          >
+            This Google email already has a WedPlan account. Sign in with your
+            existing method first, then link Google in Profile Settings.
+          </p>
+        ) : null}
         {errorMessage ? (
           <p
             role="alert"
@@ -152,7 +167,11 @@ export function SignInForm({ callbackURL = "/" }: { callbackURL?: string }) {
           <span className="h-px flex-1 bg-border" />
         </div>
 
-        <GoogleButton label="Sign in with Google" callbackURL={callbackURL} />
+        <GoogleButton
+          label="Sign in with Google"
+          callbackURL={callbackURL}
+          errorCallbackURL={`/sign-in?error=google-account-not-linked&callbackURL=${encodeURIComponent(callbackURL)}`}
+        />
       </form>
     </AuthCard>
   )

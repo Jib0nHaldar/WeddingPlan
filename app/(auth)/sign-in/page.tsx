@@ -10,7 +10,10 @@ export const metadata: Metadata = {
 export default async function SignInPage({
   searchParams,
 }: {
-  searchParams: Promise<{ callbackURL?: string | string[] }>
+  searchParams: Promise<{
+    callbackURL?: string | string[]
+    error?: string | string[]
+  }>
 }) {
   const params = await searchParams
   const requestedCallback = Array.isArray(params.callbackURL)
@@ -22,6 +25,14 @@ export default async function SignInPage({
     !requestedCallback.includes("\\")
       ? requestedCallback
       : "/"
+  const requestedError = Array.isArray(params.error)
+    ? params.error[0]
+    : params.error
 
-  return <SignInForm callbackURL={callbackURL} />
+  return (
+    <SignInForm
+      callbackURL={callbackURL}
+      googleAccountConflict={requestedError === "google-account-not-linked"}
+    />
+  )
 }
