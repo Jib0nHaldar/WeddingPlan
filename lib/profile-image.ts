@@ -52,8 +52,7 @@ function renderImage(
 }
 
 /**
- * Reads a picked image file and returns a small data URL that can be stored in
- * the user's `image` field and rendered in the navbar.
+ * Resizes a picked image into a small JPEG data URL for preview before hosting.
  */
 export async function fileToProfileImage(file: File) {
   const image = await readImage(file)
@@ -90,4 +89,31 @@ export async function dataUrlToFile(dataUrl: string, filename: string) {
   return new File([blob], filename, {
     type: blob.type || "image/jpeg",
   })
+}
+
+/** Uploads a compressed profile image to ImgBB through the authenticated app API. */
+export async function uploadProfileImage(dataUrl: string) {
+  const file = await dataUrlToFile(dataUrl, "profile-image.jpg")
+  const formData = new FormData()
+  formData.append("file", file)
+
+  const response = await fetch("/api/uploads/profile-image", {
+    method: "POST",
+    body: formData,
+  })
+  const payload: unknown = await response.json().catch(() => null)
+  const result =
+    typeof payload === "object" && payload !== null
+      ? (payload as { url?: unknown; error?: unknown })
+      : null
+
+  if (!response.ok || typeof result?.url !== "string") {
+    throw new Error(
+      typeof result?.error === "string"
+        ? result.error
+        : "We couldn't upload your profile photo. Please try again."
+    )
+  }
+
+  return result.url
 }

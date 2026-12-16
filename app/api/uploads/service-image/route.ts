@@ -2,6 +2,7 @@ import { headers } from "next/headers"
 
 import { auth } from "@/lib/auth"
 import { normalizeRole } from "@/lib/roles"
+import { isUserBlocked } from "@/lib/user-status"
 import {
   SERVICE_IMAGE_MAX_BYTES,
   storeServiceImage,
@@ -15,6 +16,10 @@ export async function POST(request: Request) {
       { error: "Your session expired. Please sign in again." },
       { status: 401 }
     )
+  }
+
+  if (await isUserBlocked(session.user.id)) {
+    return Response.json({ error: "This account is blocked." }, { status: 403 })
   }
 
   if (normalizeRole(session.user.role) !== "vendor") {

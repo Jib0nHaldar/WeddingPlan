@@ -1,7 +1,7 @@
 import type { Metadata } from "next"
 
 import { ServiceBrowser } from "@/components/services/service-browser"
-import { getPublicServices } from "@/lib/services"
+import { getServices } from "@/lib/api/services"
 import { isServiceCategory } from "@/lib/service-categories"
 
 export const metadata: Metadata = {
@@ -15,10 +15,7 @@ export default async function ServicesPage({
 }: {
   searchParams: Promise<{ category?: string | string[] }>
 }) {
-  const [services, params] = await Promise.all([
-    getPublicServices(),
-    searchParams,
-  ])
+  const [services, params] = await Promise.all([getServices(), searchParams])
   const requestedCategory = Array.isArray(params.category)
     ? params.category[0]
     : params.category

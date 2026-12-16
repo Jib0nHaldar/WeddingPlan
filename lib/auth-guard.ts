@@ -3,12 +3,17 @@ import { redirect } from "next/navigation"
 
 import { auth } from "@/lib/auth"
 import { normalizeRole, type AppRole } from "@/lib/roles"
+import { isUserBlocked } from "@/lib/user-status"
 
 export async function getSessionUser() {
   const session = await auth.api.getSession({ headers: await headers() })
 
   if (!session) {
     redirect("/sign-in")
+  }
+
+  if (await isUserBlocked(session.user.id)) {
+    redirect("/account-blocked")
   }
 
   return session.user

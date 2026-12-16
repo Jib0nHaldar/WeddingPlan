@@ -8,6 +8,7 @@ import { auth } from "@/lib/auth"
 import { db } from "@/lib/mongo"
 import { normalizeRole } from "@/lib/roles"
 import { getVendorServiceIdValues } from "@/lib/services"
+import { isUserBlocked } from "@/lib/user-status"
 
 type BookingDecision = "accepted" | "declined"
 type RespondResult = { ok: true } | { ok: false; error: string }
@@ -32,6 +33,10 @@ export async function respondToBookingRequestAction({
 
   if (!session) {
     return { ok: false, error: "Your session expired. Please sign in again." }
+  }
+
+  if (await isUserBlocked(session.user.id)) {
+    return { ok: false, error: "This account is blocked." }
   }
 
   if (normalizeRole(session.user.role) !== "vendor") {

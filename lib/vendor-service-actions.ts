@@ -5,6 +5,7 @@ import { headers } from "next/headers"
 
 import { auth } from "@/lib/auth"
 import { normalizeRole } from "@/lib/roles"
+import { isUserBlocked } from "@/lib/user-status"
 import { parseServiceDraft } from "@/lib/service-form"
 import {
   countActiveServices,
@@ -37,6 +38,10 @@ async function getVendorSession(): Promise<
     return { ok: false, error: "Your session expired. Please sign in again." }
   }
 
+  if (await isUserBlocked(session.user.id)) {
+    return { ok: false, error: "This account is blocked." }
+  }
+
   if (normalizeRole(session.user.role) !== "vendor") {
     return {
       ok: false,
@@ -60,10 +65,7 @@ function revalidateVendorServices() {
   revalidatePath("/dashboard/vendor/subscription")
 }
 
-async function isUnderActiveServiceLimit(
-  vendorId: string,
-  plan: VendorPlan
-) {
+async function isUnderActiveServiceLimit(vendorId: string, plan: VendorPlan) {
   const limit = activeServiceLimit(plan)
 
   if (limit === null) {
@@ -93,7 +95,12 @@ export async function createVendorService(input: {
     return { ok: false, error: parsed.error }
   }
 
-  if (!(await isUnderActiveServiceLimit(current.session.userId, current.session.plan))) {
+  if (
+    !(await isUnderActiveServiceLimit(
+      current.session.userId,
+      current.session.plan
+    ))
+  ) {
     return {
       ok: false,
       error:
@@ -209,10 +216,7 @@ export async function setVendorServiceActiveAction({
   }
 
   try {
-    const service = await getVendorService(
-      current.session.userId,
-      serviceId
-    )
+    const service = await getVendorService(current.session.userId, serviceId)
 
     if (!service) {
       return { ok: false, error: "That service could not be found." }

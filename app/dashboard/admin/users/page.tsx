@@ -1,21 +1,16 @@
-import { Users } from "lucide-react"
+import { AdminUsersTable } from "@/components/dashboard/admin/admin-users-table"
+import { DashboardPage } from "@/components/dashboard/dashboard-page"
+import { getAdminUsers } from "@/lib/admin-data"
 
-import {
-  DashboardEmptyState,
-  DashboardPage,
-} from "@/components/dashboard/dashboard-page"
+export default async function AdminUsersPage() {
+  const users = await getAdminUsers()
 
-export default function AdminUsersPage() {
   return (
     <DashboardPage
       title="Manage Users"
       description="Review customer, vendor, and admin accounts."
     >
-      <DashboardEmptyState
-        icon={Users}
-        title="No users to manage yet"
-        description="Customer and vendor accounts will be listed here."
-      />
+      <AdminUsersTable users={users} />
     </DashboardPage>
   )
 }

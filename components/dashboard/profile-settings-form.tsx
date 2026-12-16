@@ -17,7 +17,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { authClient } from "@/lib/auth-client"
-import { fileToProfileImage } from "@/lib/profile-image"
+import { fileToProfileImage, uploadProfileImage } from "@/lib/profile-image"
 import type { AppRole } from "@/lib/roles"
 import { cn } from "@/lib/utils"
 import { normalizeVendorPlan, vendorPlanLabel } from "@/lib/vendor-plan"
@@ -182,6 +182,13 @@ export function ProfileSettingsForm({
     setFeedback(null)
 
     try {
+      let profileImage = image
+
+      if (profileImage?.startsWith("data:image/")) {
+        profileImage = await uploadProfileImage(profileImage)
+        setImage(profileImage)
+      }
+
       const { error } = await authClient.updateUser({
         name,
         phone: values.phone.trim(),
@@ -191,7 +198,9 @@ export function ProfileSettingsForm({
           ? { businessName: values.businessName.trim() }
           : {}),
         ...(role === "customer" ? { weddingDate: values.weddingDate } : {}),
-        ...(image && image !== user.image ? { image } : {}),
+        ...(profileImage && profileImage !== user.image
+          ? { image: profileImage }
+          : {}),
       })
 
       if (error) {
@@ -205,10 +214,13 @@ export function ProfileSettingsForm({
 
       setFeedback({ tone: "success", text: "Your profile has been updated." })
       router.refresh()
-    } catch {
+    } catch (error) {
       setFeedback({
         tone: "error",
-        text: "Something went wrong while saving. Please try again.",
+        text:
+          error instanceof Error
+            ? error.message
+            : "Something went wrong while saving. Please try again.",
       })
     } finally {
       setIsSaving(false)

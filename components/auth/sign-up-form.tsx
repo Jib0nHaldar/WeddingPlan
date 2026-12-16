@@ -22,7 +22,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { authClient } from "@/lib/auth-client"
-import { fileToProfileImage } from "@/lib/profile-image"
+import { fileToProfileImage, uploadProfileImage } from "@/lib/profile-image"
 
 export type AccountRole = "customer" | "vendor"
 
@@ -53,6 +53,7 @@ export function SignUpForm({ defaultRole = "customer" }: SignUpFormProps) {
   const [showPassword, setShowPassword] = React.useState(false)
   const [photoPreview, setPhotoPreview] = React.useState<string | null>(null)
   const [isSubmitting, setIsSubmitting] = React.useState(false)
+  const [accountCreated, setAccountCreated] = React.useState(false)
   const [errorMessage, setErrorMessage] = React.useState<string | null>(null)
   const submittingRef = React.useRef(false)
 
@@ -78,7 +79,7 @@ export function SignUpForm({ defaultRole = "customer" }: SignUpFormProps) {
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
 
-    if (submittingRef.current) {
+    if (submittingRef.current || accountCreated) {
       return
     }
 
@@ -96,7 +97,7 @@ export function SignUpForm({ defaultRole = "customer" }: SignUpFormProps) {
     setIsSubmitting(true)
 
     try {
-      let image: string | undefined
+      let profileImage: string | undefined
 
       if (profilePhoto instanceof File && profilePhoto.size > 0) {
         if (profilePhoto.size > 5 * 1024 * 1024) {
@@ -105,7 +106,7 @@ export function SignUpForm({ defaultRole = "customer" }: SignUpFormProps) {
         }
 
         try {
-          image = await fileToProfileImage(profilePhoto)
+          profileImage = await fileToProfileImage(profilePhoto)
         } catch {
           setErrorMessage(
             "Could not process your profile photo. Please choose another image."
@@ -119,7 +120,6 @@ export function SignUpForm({ defaultRole = "customer" }: SignUpFormProps) {
         email,
         password,
         role: selectedRole,
-        ...(image ? { image } : {}),
       })
 
       if (error) {
@@ -127,6 +127,26 @@ export function SignUpForm({ defaultRole = "customer" }: SignUpFormProps) {
           error.message ?? "Could not create your account. Please try again."
         )
         return
+      }
+
+      setAccountCreated(true)
+
+      if (profileImage) {
+        try {
+          const image = await uploadProfileImage(profileImage)
+          const { error: imageError } = await authClient.updateUser({ image })
+
+          if (imageError) {
+            throw new Error(
+              imageError.message ?? "Could not save your profile photo."
+            )
+          }
+        } catch {
+          setErrorMessage(
+            "Your account was created, but the profile photo could not be uploaded. You can add it from Profile Settings."
+          )
+          return
+        }
       }
 
       router.push("/")
@@ -299,23 +319,34 @@ export function SignUpForm({ defaultRole = "customer" }: SignUpFormProps) {
           </p>
         </div>
 
-        <Button
-          type="submit"
-          disabled={isSubmitting}
-          className="mt-1 h-11 w-full rounded-full bg-brand text-sm font-semibold text-brand-foreground shadow-sm hover:bg-brand/90"
-        >
-          {isSubmitting ? (
-            <>
-              <Loader2 className="size-4 animate-spin" />
-              Creating account...
-            </>
-          ) : (
-            <>
-              Create Account
-              <ArrowRight className="size-4" />
-            </>
-          )}
-        </Button>
+        {accountCreated ? (
+          <Button
+            type="button"
+            onClick={() => router.push(`/dashboard/${role}/settings`)}
+            className="mt-1 h-11 w-full rounded-full bg-brand text-sm font-semibold text-brand-foreground shadow-sm hover:bg-brand/90"
+          >
+            Go to Profile Settings
+            <ArrowRight className="size-4" />
+          </Button>
+        ) : (
+          <Button
+            type="submit"
+            disabled={isSubmitting}
+            className="mt-1 h-11 w-full rounded-full bg-brand text-sm font-semibold text-brand-foreground shadow-sm hover:bg-brand/90"
+          >
+            {isSubmitting ? (
+              <>
+                <Loader2 className="size-4 animate-spin" />
+                Creating account...
+              </>
+            ) : (
+              <>
+                Create Account
+                <ArrowRight className="size-4" />
+              </>
+            )}
+          </Button>
+        )}
 
         <div className="flex items-center gap-3">
           <span className="h-px flex-1 bg-border" />

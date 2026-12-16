@@ -1,21 +1,16 @@
-import { LayoutGrid } from "lucide-react"
+import { AdminServicesTable } from "@/components/dashboard/admin/admin-services-table"
+import { DashboardPage } from "@/components/dashboard/dashboard-page"
+import { getAdminServices } from "@/lib/admin-data"
 
-import {
-  DashboardEmptyState,
-  DashboardPage,
-} from "@/components/dashboard/dashboard-page"
+export default async function AdminServicesPage() {
+  const services = await getAdminServices()
 
-export default function AdminServicesPage() {
   return (
     <DashboardPage
       title="Manage Services"
       description="Review and moderate vendor service listings."
     >
-      <DashboardEmptyState
-        icon={LayoutGrid}
-        title="No services to review yet"
-        description="Vendor services will be listed here for review."
-      />
+      <AdminServicesTable services={services} />
     </DashboardPage>
   )
 }

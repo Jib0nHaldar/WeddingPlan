@@ -8,6 +8,7 @@ import { headers } from "next/headers"
 import { auth } from "@/lib/auth"
 import { db } from "@/lib/mongo"
 import { normalizeRole } from "@/lib/roles"
+import { isUserBlocked } from "@/lib/user-status"
 
 export type BookingFormState = {
   ok: boolean
@@ -28,6 +29,10 @@ export async function createCustomerBookingRequest(
   if (!session) {
     const query = new URLSearchParams({ callbackURL })
     redirect(`/sign-in?${query.toString()}`)
+  }
+
+  if (await isUserBlocked(session.user.id)) {
+    redirect("/account-blocked")
   }
 
   if (normalizeRole(session.user.role) !== "customer") {

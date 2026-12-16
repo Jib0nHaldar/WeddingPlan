@@ -2,6 +2,7 @@ import { betterAuth } from "better-auth"
 import { mongodbAdapter } from "@better-auth/mongo-adapter"
 
 import { db, mongoClient } from "@/lib/mongo"
+import { isUserBlocked } from "@/lib/user-status"
 
 export const auth = betterAuth({
   baseURL: process.env.BETTER_AUTH_URL,
@@ -63,6 +64,12 @@ export const auth = betterAuth({
         defaultValue: "free",
         input: false,
       },
+      blocked: {
+        type: "boolean",
+        required: false,
+        defaultValue: false,
+        input: false,
+      },
     },
   },
 
@@ -81,6 +88,15 @@ export const auth = betterAuth({
       update: {
         before: async (user) => {
           if ("role" in user) {
+            return false
+          }
+        },
+      },
+    },
+    session: {
+      create: {
+        before: async (session) => {
+          if (await isUserBlocked(session.userId)) {
             return false
           }
         },

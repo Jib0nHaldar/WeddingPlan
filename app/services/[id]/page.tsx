@@ -13,9 +13,10 @@ import {
 
 import { BookingRequestForm } from "@/components/services/booking-request-form"
 import { Button } from "@/components/ui/button"
+import { getServices } from "@/lib/api/services"
 import { auth } from "@/lib/auth"
 import { normalizeRole } from "@/lib/roles"
-import { getPublicService } from "@/lib/services"
+import { isUserBlocked } from "@/lib/user-status"
 
 export const metadata: Metadata = {
   title: "Wedding Service Details | WedPlan",
@@ -43,7 +44,12 @@ export default async function ServiceDetailsPage({
     redirect(`/sign-in?callbackURL=${encodeURIComponent(callbackURL)}`)
   }
 
-  const service = await getPublicService(id)
+  if (await isUserBlocked(session.user.id)) {
+    redirect("/account-blocked")
+  }
+
+  const services = await getServices()
+  const service = services.find((item) => item.id === id)
 
   if (!service) {
     notFound()
