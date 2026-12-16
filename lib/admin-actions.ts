@@ -8,9 +8,10 @@ import { auth } from "@/lib/auth"
 import { db } from "@/lib/mongo"
 import { normalizeRole } from "@/lib/roles"
 import { isUserBlocked } from "@/lib/user-status"
-import type { VendorServiceStatus } from "@/lib/services"
+import type { VendorServiceStatus } from "@/types/services"
+import type { ActionResult } from "@/types/common"
 
-type AdminActionResult = { ok: true } | { ok: false; error: string }
+type AdminActionResult = ActionResult
 
 async function getAdminActionUser(): Promise<
   { ok: true; userId: string } | { ok: false; error: string }

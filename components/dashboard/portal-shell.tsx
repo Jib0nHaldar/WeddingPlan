@@ -4,7 +4,7 @@ import Link from "next/link"
 import { usePathname } from "next/navigation"
 
 import { dashboardNav } from "@/lib/dashboard-nav"
-import type { AppRole } from "@/lib/roles"
+import type { AppRole } from "@/types/app"
 import { cn } from "@/lib/utils"
 
 type PortalShellProps = {

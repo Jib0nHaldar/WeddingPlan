@@ -1,13 +1,16 @@
 import { ObjectId } from "mongodb"
 
 import { db } from "@/lib/mongo"
-import {
-  normalizeBookingStatus,
-  type BookingStatus,
-  type BookingSummary,
-  type CustomerBooking,
-} from "@/lib/booking-format"
+import { normalizeBookingStatus } from "@/lib/booking-format"
+import type {
+  BookingStatus,
+  BookingSummary,
+  CustomerBooking,
+  VendorBooking,
+} from "@/types/bookings"
 import { getVendorServiceIdValues } from "@/lib/services"
+
+export type { VendorBooking } from "@/types/bookings"
 
 type BookingDocument = {
   _id: unknown
@@ -34,19 +37,6 @@ type CustomerDocument = {
   name?: unknown
   email?: unknown
   phone?: unknown
-}
-
-export type VendorBooking = {
-  id: string
-  customerName: string
-  customerEmail: string
-  customerPhone: string
-  serviceTitle: string
-  eventDate: string | null
-  eventLocation: string
-  message: string
-  status: BookingStatus
-  createdAt: string
 }
 
 function toIsoString(value: unknown) {
@@ -93,8 +83,7 @@ function normalizeVendorBooking(
       firstString(document.serviceTitle, document.serviceName) ??
       "Wedding service",
     eventDate: toIsoString(document.eventDate),
-    eventLocation:
-      firstString(document.eventLocation, document.location) ?? "",
+    eventLocation: firstString(document.eventLocation, document.location) ?? "",
     message: firstString(document.customerMessage, document.message) ?? "",
     status: normalizeBookingStatus(document.status),
     createdAt: toIsoString(document.createdAt) ?? new Date().toISOString(),

@@ -1,5 +1,6 @@
 import { BookingStatusBadge } from "@/components/dashboard/booking-status-badge"
-import { formatEventDate, type CustomerBooking } from "@/lib/booking-format"
+import { formatEventDate } from "@/lib/booking-format"
+import type { CustomerBooking } from "@/types/bookings"
 import { cn } from "@/lib/utils"
 
 export function BookingRow({

@@ -19,14 +19,11 @@ import {
   XCircle,
 } from "lucide-react"
 
-import { BookingStatCard } from "@/components/dashboard/customer/booking-stat-card"
+import { DashboardStatCard } from "@/components/dashboard/stat-card"
 import { BookingStatusBadge } from "@/components/dashboard/booking-status-badge"
 import { Button } from "@/components/ui/button"
-import {
-  formatEventDate,
-  type BookingSummary,
-} from "@/lib/booking-format"
-import type { VendorBooking } from "@/lib/bookings"
+import { formatEventDate } from "@/lib/booking-format"
+import type { BookingSummary, VendorBooking } from "@/types/bookings"
 import { cn } from "@/lib/utils"
 import { respondToBookingRequestAction } from "@/lib/vendor-booking-actions"
 
@@ -107,25 +104,25 @@ export function VendorBookingRequests({
   return (
     <div className="space-y-6">
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <BookingStatCard
+        <DashboardStatCard
           label="Total requests"
           value={summary.total}
           icon={CalendarCheck}
           tone="brand"
         />
-        <BookingStatCard
+        <DashboardStatCard
           label="Pending review"
           value={summary.pending}
           icon={Clock3}
           tone="pending"
         />
-        <BookingStatCard
+        <DashboardStatCard
           label="Accepted"
           value={summary.accepted}
           icon={CheckCircle2}
           tone="accepted"
         />
-        <BookingStatCard
+        <DashboardStatCard
           label="Declined"
           value={summary.declined}
           icon={XCircle}

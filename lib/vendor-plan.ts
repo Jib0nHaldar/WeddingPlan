@@ -1,6 +1,11 @@
-export const vendorPlans = ["free", "premium"] as const
+import type { VendorPlan } from "@/types/vendor-plan"
 
-export type VendorPlan = (typeof vendorPlans)[number]
+export type { VendorPlan } from "@/types/vendor-plan"
+
+export const vendorPlans = [
+  "free",
+  "premium",
+] as const satisfies ReadonlyArray<VendorPlan>
 
 export const FREE_ACTIVE_SERVICE_LIMIT = 3
 export const PREMIUM_MONTHLY_PRICE = 29

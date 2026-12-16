@@ -9,9 +9,10 @@ import { db } from "@/lib/mongo"
 import { normalizeRole } from "@/lib/roles"
 import { getVendorServiceIdValues } from "@/lib/services"
 import { isUserBlocked } from "@/lib/user-status"
+import type { ActionResult } from "@/types/common"
 
 type BookingDecision = "accepted" | "declined"
-type RespondResult = { ok: true } | { ok: false; error: string }
+type RespondResult = ActionResult
 
 /**
  * Accepts or declines a pending request. The update is guarded by both the

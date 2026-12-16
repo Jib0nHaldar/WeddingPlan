@@ -1,5 +1,5 @@
-import type { PublicServiceSummary } from "@/lib/services"
 import { getServiceCategory } from "@/lib/service-categories"
+import type { PublicServiceSummary } from "@/types/services"
 
 const BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL
 

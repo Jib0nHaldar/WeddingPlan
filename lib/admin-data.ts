@@ -1,41 +1,12 @@
 import { ObjectId } from "mongodb"
 
 import { db } from "@/lib/mongo"
-import {
-  getServiceCategory,
-  type ServiceCategory,
-} from "@/lib/service-categories"
-import { normalizeRole, type AppRole } from "@/lib/roles"
-import type { VendorServiceStatus } from "@/lib/services"
+import { getServiceCategory } from "@/lib/service-categories"
+import { normalizeRole } from "@/lib/roles"
+import type { AdminService, AdminUser } from "@/types/admin"
+import type { VendorServiceStatus } from "@/types/services"
 
-export type AdminUser = {
-  id: string
-  name: string
-  email: string
-  role: AppRole
-  phone: string | null
-  city: string | null
-  businessName: string | null
-  blocked: boolean
-  emailVerified: boolean
-  createdAt: string | null
-}
-
-export type AdminService = {
-  id: string
-  vendorId: string
-  vendorName: string
-  name: string
-  category: ServiceCategory
-  categoryLabel: string
-  price: number
-  location: string
-  description: string
-  images: string[]
-  status: VendorServiceStatus
-  active: boolean
-  createdAt: string | null
-}
+export type { AdminService, AdminUser } from "@/types/admin"
 
 function toDateString(value: unknown) {
   if (value instanceof Date) return value.toISOString()

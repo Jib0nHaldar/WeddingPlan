@@ -15,11 +15,9 @@ import {
 
 import { Button } from "@/components/ui/button"
 import { Switch } from "@/components/ui/switch"
-import type {
-  VendorServiceStatus,
-  VendorServiceSummary,
-} from "@/lib/services"
-import { cn } from "@/lib/utils"
+import { ServiceStatusBadge } from "@/components/services/service-status-badge"
+import type { VendorServiceSummary } from "@/types/services"
+import { formatCurrency } from "@/lib/format"
 import {
   deleteVendorServiceAction,
   setVendorServiceActiveAction,
@@ -27,29 +25,8 @@ import {
 import {
   activeServiceLimit,
   FREE_ACTIVE_SERVICE_LIMIT,
-  type VendorPlan,
 } from "@/lib/vendor-plan"
-
-const priceFormatter = new Intl.NumberFormat("en-US", {
-  style: "currency",
-  currency: "USD",
-  maximumFractionDigits: 0,
-})
-
-const statusLabels: Record<VendorServiceStatus, string> = {
-  pending: "Pending",
-  approved: "Approved",
-  rejected: "Rejected",
-}
-
-const statusStyles: Record<VendorServiceStatus, string> = {
-  pending:
-    "bg-amber-100 text-amber-800 ring-amber-600/20 dark:bg-amber-500/15 dark:text-amber-300 dark:ring-amber-400/25",
-  approved:
-    "bg-emerald-100 text-emerald-800 ring-emerald-600/20 dark:bg-emerald-500/15 dark:text-emerald-300 dark:ring-emerald-400/25",
-  rejected:
-    "bg-rose-100 text-rose-800 ring-rose-600/20 dark:bg-rose-500/15 dark:text-rose-300 dark:ring-rose-400/25",
-}
+import type { VendorPlan } from "@/types/vendor-plan"
 
 export function VendorServicesList({
   services,
@@ -217,19 +194,16 @@ export function VendorServicesList({
                     <h2 className="truncate font-serif text-lg font-semibold text-foreground">
                       {service.name}
                     </h2>
-                    <span
-                      className={cn(
-                        "inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-[0.65rem] font-medium ring-1 ring-inset",
-                        statusStyles[service.status]
-                      )}
-                    >
-                      {statusLabels[service.status]}
-                    </span>
+                    <ServiceStatusBadge
+                      status={service.status}
+                      variant="outlined"
+                      className="px-2 py-0.5 text-[0.65rem]"
+                    />
                   </div>
 
                   <p className="mt-1 text-xs font-medium text-muted-foreground">
                     {service.categoryLabel} · From{" "}
-                    {priceFormatter.format(service.price)}
+                    {formatCurrency(service.price)}
                   </p>
                   <p className="mt-1 flex min-w-0 items-center gap-1 text-xs text-muted-foreground">
                     <MapPin className="size-3.5 shrink-0" />

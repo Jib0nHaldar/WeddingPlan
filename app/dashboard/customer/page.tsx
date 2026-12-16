@@ -9,7 +9,7 @@ import {
 } from "lucide-react"
 
 import { BookingRow } from "@/components/dashboard/customer/booking-row"
-import { BookingStatCard } from "@/components/dashboard/customer/booking-stat-card"
+import { DashboardStatCard } from "@/components/dashboard/stat-card"
 import { DashboardPage } from "@/components/dashboard/dashboard-page"
 import { Button } from "@/components/ui/button"
 import { getSessionUser } from "@/lib/auth-guard"
@@ -27,25 +27,25 @@ export default async function CustomerOverviewPage() {
       description="Track your booking requests and confirmed vendors at a glance."
     >
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <BookingStatCard
+        <DashboardStatCard
           label="Total booking requests"
           value={summary.total}
           icon={CalendarCheck}
           tone="brand"
         />
-        <BookingStatCard
+        <DashboardStatCard
           label="Pending requests"
           value={summary.pending}
           icon={Clock3}
           tone="pending"
         />
-        <BookingStatCard
+        <DashboardStatCard
           label="Accepted bookings"
           value={summary.accepted}
           icon={CheckCircle2}
           tone="accepted"
         />
-        <BookingStatCard
+        <DashboardStatCard
           label="Declined requests"
           value={summary.declined}
           icon={XCircle}

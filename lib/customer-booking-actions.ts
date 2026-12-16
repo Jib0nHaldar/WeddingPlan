@@ -9,11 +9,9 @@ import { auth } from "@/lib/auth"
 import { db } from "@/lib/mongo"
 import { normalizeRole } from "@/lib/roles"
 import { isUserBlocked } from "@/lib/user-status"
+import type { BookingFormState } from "@/types/bookings"
 
-export type BookingFormState = {
-  ok: boolean
-  message: string
-}
+export type { BookingFormState } from "@/types/bookings"
 
 export async function createCustomerBookingRequest(
   _previousState: BookingFormState,

@@ -18,21 +18,12 @@ import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { authClient } from "@/lib/auth-client"
 import { fileToProfileImage, uploadProfileImage } from "@/lib/profile-image"
-import type { AppRole } from "@/lib/roles"
+import type { AppRole } from "@/types/app"
 import { cn } from "@/lib/utils"
 import { normalizeVendorPlan, vendorPlanLabel } from "@/lib/vendor-plan"
+import type { ProfileSettingsUser } from "@/types/profile"
 
-export type ProfileSettingsUser = {
-  name: string
-  email: string
-  image: string | null
-  phone: string | null
-  city: string | null
-  bio: string | null
-  businessName: string | null
-  weddingDate: string | null
-  vendorPlan?: string | null
-}
+export type { ProfileSettingsUser } from "@/types/profile"
 
 type ProfileValues = {
   name: string

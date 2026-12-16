@@ -1,9 +1,7 @@
 import { DashboardPage } from "@/components/dashboard/dashboard-page"
-import {
-  ProfileSettingsForm,
-  type ProfileSettingsUser,
-} from "@/components/dashboard/profile-settings-form"
+import { ProfileSettingsForm } from "@/components/dashboard/profile-settings-form"
 import { getSessionUser } from "@/lib/auth-guard"
+import type { ProfileSettingsUser } from "@/types/profile"
 
 export default async function VendorSettingsPage() {
   const user = await getSessionUser()

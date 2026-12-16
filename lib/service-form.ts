@@ -1,7 +1,7 @@
-import {
-  isServiceCategory,
-  type ServiceCategory,
-} from "@/lib/service-categories"
+import { isServiceCategory } from "@/lib/service-categories"
+import type { ServiceDraftResult } from "@/types/services"
+
+export type { ServiceDraft, ServiceDraftResult } from "@/types/services"
 
 export const SERVICE_LIMITS = {
   nameMin: 3,
@@ -14,18 +14,6 @@ export const SERVICE_LIMITS = {
   maxImages: 1,
   maxImageUrlLength: 2_048,
 } as const
-
-export type ServiceDraft = {
-  name: string
-  category: ServiceCategory
-  price: number
-  location: string
-  description: string
-  images: string[]
-}
-
-export type ServiceDraftResult =
-  { ok: true; value: ServiceDraft } | { ok: false; error: string }
 
 function fail(error: string): ServiceDraftResult {
   return { ok: false, error }

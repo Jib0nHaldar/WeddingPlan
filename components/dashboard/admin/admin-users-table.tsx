@@ -2,27 +2,14 @@
 
 import * as React from "react"
 import { useRouter } from "next/navigation"
-import {
-  CheckCircle2,
-  Loader2,
-  Search,
-  ShieldAlert,
-  ShieldCheck,
-} from "lucide-react"
+import { CheckCircle2, Loader2, ShieldAlert, ShieldCheck } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import type { AdminUser } from "@/lib/admin-data"
+import { FilterSelect, SearchField } from "@/components/ui/filter-fields"
+import type { AdminUser } from "@/types/admin"
 import { setAdminUserBlockedAction } from "@/lib/admin-actions"
+import { formatShortDate } from "@/lib/format"
 import { cn } from "@/lib/utils"
-
-function formatDate(value: string | null) {
-  if (!value) return "—"
-  const date = new Date(value)
-  return Number.isNaN(date.getTime())
-    ? "—"
-    : new Intl.DateTimeFormat("en-US", { dateStyle: "medium" }).format(date)
-}
 
 export function AdminUsersTable({ users }: { users: AdminUser[] }) {
   const router = useRouter()
@@ -87,44 +74,33 @@ export function AdminUsersTable({ users }: { users: AdminUser[] }) {
   return (
     <div>
       <div className="grid gap-3 rounded-2xl border border-border bg-card p-4 sm:grid-cols-[minmax(0,1fr)_11rem_11rem]">
-        <label className="grid gap-1.5">
-          <span className="text-xs font-medium">Search users</span>
-          <span className="relative">
-            <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder="Name or email"
-              className="h-9 rounded-xl pl-9"
-              type="search"
-            />
-          </span>
-        </label>
-        <label className="grid gap-1.5">
-          <span className="text-xs font-medium">Role</span>
-          <select
-            value={role}
-            onChange={(event) => setRole(event.target.value)}
-            className="h-9 rounded-xl border border-input bg-background px-3 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-          >
-            <option value="all">All roles</option>
-            <option value="customer">Customers</option>
-            <option value="vendor">Vendors</option>
-            <option value="admin">Admins</option>
-          </select>
-        </label>
-        <label className="grid gap-1.5">
-          <span className="text-xs font-medium">Account status</span>
-          <select
-            value={accountStatus}
-            onChange={(event) => setAccountStatus(event.target.value)}
-            className="h-9 rounded-xl border border-input bg-background px-3 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-          >
-            <option value="all">All accounts</option>
-            <option value="active">Active</option>
-            <option value="blocked">Blocked</option>
-          </select>
-        </label>
+        <SearchField
+          label="Search users"
+          value={query}
+          onValueChange={setQuery}
+          placeholder="Name or email"
+        />
+        <FilterSelect
+          label="Role"
+          value={role}
+          onValueChange={setRole}
+          options={[
+            { value: "all", label: "All roles" },
+            { value: "customer", label: "Customers" },
+            { value: "vendor", label: "Vendors" },
+            { value: "admin", label: "Admins" },
+          ]}
+        />
+        <FilterSelect
+          label="Account status"
+          value={accountStatus}
+          onValueChange={setAccountStatus}
+          options={[
+            { value: "all", label: "All accounts" },
+            { value: "active", label: "Active" },
+            { value: "blocked", label: "Blocked" },
+          ]}
+        />
       </div>
 
       <div className="mt-3 flex items-center justify-between gap-3 text-xs text-muted-foreground">
@@ -157,7 +133,7 @@ export function AdminUsersTable({ users }: { users: AdminUser[] }) {
                 </td>
                 <td className="px-4 py-3.5 capitalize">{user.role}</td>
                 <td className="px-4 py-3.5 text-xs whitespace-nowrap text-muted-foreground">
-                  {formatDate(user.createdAt)}
+                  {formatShortDate(user.createdAt)}
                 </td>
                 <td className="px-4 py-3.5">
                   <span

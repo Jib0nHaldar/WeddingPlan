@@ -1,43 +1,22 @@
 import { ObjectId } from "mongodb"
 
 import { db } from "@/lib/mongo"
-import {
-  getServiceCategory,
-  type ServiceCategory,
-} from "@/lib/service-categories"
-import type { ServiceDraft } from "@/lib/service-form"
+import { getServiceCategory } from "@/lib/service-categories"
+import type { ActionResult } from "@/types/common"
+import type {
+  PublicServiceSummary,
+  ServiceDraft,
+  VendorServiceStatus,
+  VendorServiceSummary,
+} from "@/types/services"
 
-export type VendorServiceStatus = "pending" | "approved" | "rejected"
+export type {
+  PublicServiceSummary,
+  VendorServiceStatus,
+  VendorServiceSummary,
+} from "@/types/services"
 
-export type VendorServiceSummary = {
-  id: string
-  name: string
-  category: ServiceCategory
-  categoryLabel: string
-  price: number
-  location: string
-  description: string
-  images: string[]
-  status: VendorServiceStatus
-  active: boolean
-  createdAt: string
-}
-
-export type PublicServiceSummary = {
-  id: string
-  name: string
-  category: ServiceCategory
-  categoryLabel: string
-  price: number
-  location: string
-  description: string
-  images: string[]
-  vendorId: string
-  vendorName: string
-  vendorPlan: "free" | "premium"
-}
-
-export type ServiceMutationResult = { ok: true } | { ok: false; error: string }
+export type ServiceMutationResult = ActionResult
 
 type ServiceDocument = {
   _id: ObjectId

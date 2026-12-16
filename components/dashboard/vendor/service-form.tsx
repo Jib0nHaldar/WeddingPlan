@@ -33,7 +33,7 @@ import {
   type ServiceCategory,
 } from "@/lib/service-categories"
 import { parseServiceDraft, SERVICE_LIMITS } from "@/lib/service-form"
-import type { VendorServiceSummary } from "@/lib/services"
+import type { VendorServiceSummary } from "@/types/services"
 import { cn } from "@/lib/utils"
 import {
   createVendorService,
@@ -42,8 +42,8 @@ import {
 import {
   activeServiceLimit,
   FREE_ACTIVE_SERVICE_LIMIT,
-  type VendorPlan,
 } from "@/lib/vendor-plan"
+import type { VendorPlan } from "@/types/vendor-plan"
 
 const ACCEPTED_IMAGE_TYPES = ["image/png", "image/jpeg", "image/webp"]
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024
@@ -73,9 +73,7 @@ export function ServiceForm({
   const [category, setCategory] = React.useState<ServiceCategory | "">(
     service?.category ?? ""
   )
-  const [price, setPrice] = React.useState(
-    service ? String(service.price) : ""
-  )
+  const [price, setPrice] = React.useState(service ? String(service.price) : "")
   const [location, setLocation] = React.useState(service?.location ?? "")
   const [description, setDescription] = React.useState(
     service?.description ?? ""
@@ -110,7 +108,10 @@ export function ServiceForm({
     }
 
     if (!ACCEPTED_IMAGE_TYPES.includes(file.type)) {
-      setFeedback({ tone: "error", text: "Please choose a PNG, JPG or WebP image." })
+      setFeedback({
+        tone: "error",
+        text: "Please choose a PNG, JPG or WebP image.",
+      })
       return
     }
 

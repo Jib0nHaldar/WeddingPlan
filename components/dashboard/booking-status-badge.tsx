@@ -1,4 +1,5 @@
-import { bookingStatusLabels, type BookingStatus } from "@/lib/booking-format"
+import { bookingStatusLabels } from "@/lib/booking-format"
+import type { BookingStatus } from "@/types/bookings"
 import { cn } from "@/lib/utils"
 
 const statusStyles: Record<BookingStatus, string> = {

@@ -7,6 +7,7 @@ import { auth } from "@/lib/auth"
 import { normalizeRole } from "@/lib/roles"
 import { isUserBlocked } from "@/lib/user-status"
 import { parseServiceDraft } from "@/lib/service-form"
+import type { ActionResult } from "@/types/common"
 import {
   countActiveServices,
   deleteVendorService,
@@ -15,13 +16,10 @@ import {
   setVendorServiceActive,
   updateVendorService,
 } from "@/lib/services"
-import {
-  activeServiceLimit,
-  normalizeVendorPlan,
-  type VendorPlan,
-} from "@/lib/vendor-plan"
+import { activeServiceLimit, normalizeVendorPlan } from "@/lib/vendor-plan"
+import type { VendorPlan } from "@/types/vendor-plan"
 
-type ServiceActionResult = { ok: true } | { ok: false; error: string }
+type ServiceActionResult = ActionResult
 
 type VendorSession = {
   userId: string

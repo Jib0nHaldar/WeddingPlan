@@ -1,22 +1,16 @@
-export const bookingStatuses = ["pending", "accepted", "declined"] as const
+import type { BookingStatus } from "@/types/bookings"
 
-export type BookingStatus = (typeof bookingStatuses)[number]
+export type {
+  BookingStatus,
+  BookingSummary,
+  CustomerBooking,
+} from "@/types/bookings"
 
-export type CustomerBooking = {
-  id: string
-  serviceTitle: string
-  vendorName: string
-  eventDate: string | null
-  status: BookingStatus
-  createdAt: string
-}
-
-export type BookingSummary = {
-  total: number
-  pending: number
-  accepted: number
-  declined: number
-}
+export const bookingStatuses = [
+  "pending",
+  "accepted",
+  "declined",
+] as const satisfies ReadonlyArray<BookingStatus>
 
 export const bookingStatusLabels: Record<BookingStatus, string> = {
   pending: "Pending",

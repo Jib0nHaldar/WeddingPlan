@@ -6,12 +6,12 @@ import { CalendarHeart, Search } from "lucide-react"
 
 import { BookingRow } from "@/components/dashboard/customer/booking-row"
 import { Button } from "@/components/ui/button"
-import {
-  bookingStatusLabels,
-  type BookingStatus,
-  type BookingSummary,
-  type CustomerBooking,
-} from "@/lib/booking-format"
+import { bookingStatusLabels } from "@/lib/booking-format"
+import type {
+  BookingStatus,
+  BookingSummary,
+  CustomerBooking,
+} from "@/types/bookings"
 import { cn } from "@/lib/utils"
 
 type BookingFilter = "all" | BookingStatus

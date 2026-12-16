@@ -8,8 +8,9 @@ import { auth } from "@/lib/auth"
 import { db } from "@/lib/mongo"
 import { normalizeRole } from "@/lib/roles"
 import { isUserBlocked } from "@/lib/user-status"
+import type { ActionResult } from "@/types/common"
 
-type UpgradeResult = { ok: true } | { ok: false; error: string }
+type UpgradeResult = ActionResult
 
 export async function upgradeVendorPlanAction(): Promise<UpgradeResult> {
   const session = await auth.api.getSession({ headers: await headers() })

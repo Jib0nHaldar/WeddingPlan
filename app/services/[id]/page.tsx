@@ -17,18 +17,11 @@ import { getServices } from "@/lib/api/services"
 import { auth } from "@/lib/auth"
 import { normalizeRole } from "@/lib/roles"
 import { isUserBlocked } from "@/lib/user-status"
+import { formatCurrency } from "@/lib/format"
 
 export const metadata: Metadata = {
   title: "Wedding Service Details | WedPlan",
   description: "View a curated wedding service and send a booking request.",
-}
-
-function formatPrice(price: number) {
-  return new Intl.NumberFormat("en-US", {
-    style: "currency",
-    currency: "USD",
-    maximumFractionDigits: 0,
-  }).format(price)
 }
 
 export default async function ServiceDetailsPage({
@@ -106,7 +99,7 @@ export default async function ServiceDetailsPage({
                   </p>
                 </div>
                 <p className="text-right text-lg font-semibold text-brand">
-                  {formatPrice(service.price)}
+                  {formatCurrency(service.price)}
                   <span className="block text-xs font-normal text-muted-foreground">
                     starting price
                   </span>

@@ -10,7 +10,7 @@ import {
   Sparkles,
 } from "lucide-react"
 
-import { BookingStatCard } from "@/components/dashboard/customer/booking-stat-card"
+import { DashboardStatCard } from "@/components/dashboard/stat-card"
 import { DashboardPage } from "@/components/dashboard/dashboard-page"
 import { Button } from "@/components/ui/button"
 import { getSessionUser } from "@/lib/auth-guard"
@@ -35,7 +35,9 @@ export default async function VendorOverviewPage() {
   const limit = activeServiceLimit(plan)
   const isPremium = plan === "premium"
   const usagePercent =
-    limit === null ? 100 : Math.min(100, Math.round((activeCount / limit) * 100))
+    limit === null
+      ? 100
+      : Math.min(100, Math.round((activeCount / limit) * 100))
 
   return (
     <DashboardPage
@@ -43,25 +45,25 @@ export default async function VendorOverviewPage() {
       description="A quick view of your services, booking requests, and subscription."
     >
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <BookingStatCard
+        <DashboardStatCard
           label="Total services"
           value={services.length}
           icon={Briefcase}
           tone="brand"
         />
-        <BookingStatCard
+        <DashboardStatCard
           label="Active services"
           value={activeCount}
           icon={CircleCheckBig}
           tone="accepted"
         />
-        <BookingStatCard
+        <DashboardStatCard
           label="Pending booking requests"
           value={summary.pending}
           icon={Clock3}
           tone="pending"
         />
-        <BookingStatCard
+        <DashboardStatCard
           label="Accepted bookings"
           value={summary.accepted}
           icon={CalendarCheck}

@@ -21,8 +21,8 @@ import {
   FREE_ACTIVE_SERVICE_LIMIT,
   PREMIUM_MONTHLY_PRICE,
   vendorPlanLabel,
-  type VendorPlan,
 } from "@/lib/vendor-plan"
+import type { VendorPlan } from "@/types/vendor-plan"
 
 const freeFeatures = [
   `Up to ${FREE_ACTIVE_SERVICE_LIMIT} active services`,
@@ -46,9 +46,10 @@ export function VendorSubscriptionPlans({
   const router = useRouter()
   const [currentPlan, setCurrentPlan] = React.useState<VendorPlan>(plan)
   const [isUpgrading, setIsUpgrading] = React.useState(false)
-  const [feedback, setFeedback] = React.useState<
-    { tone: "success" | "error"; text: string } | null
-  >(null)
+  const [feedback, setFeedback] = React.useState<{
+    tone: "success" | "error"
+    text: string
+  } | null>(null)
 
   const isPremium = currentPlan === "premium"
   const limit = activeServiceLimit(currentPlan)
@@ -173,7 +174,9 @@ export function VendorSubscriptionPlans({
         <section
           className={cn(
             "overflow-hidden rounded-2xl border bg-card shadow-xs",
-            !isPremium ? "border-brand/40 ring-1 ring-brand/10" : "border-border/70"
+            !isPremium
+              ? "border-brand/40 ring-1 ring-brand/10"
+              : "border-border/70"
           )}
         >
           <div className="border-b border-border/70 px-5 py-5 sm:px-6">

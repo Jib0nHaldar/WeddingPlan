@@ -3,32 +3,20 @@
 import * as React from "react"
 import Image from "next/image"
 import { useRouter } from "next/navigation"
-import { Loader2, Search, Trash2 } from "lucide-react"
+import { Loader2, Trash2 } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
+import { FilterSelect, SearchField } from "@/components/ui/filter-fields"
+import { ServiceStatusBadge } from "@/components/services/service-status-badge"
 import { serviceCategories } from "@/lib/service-categories"
-import type { AdminService } from "@/lib/admin-data"
+import { formatCurrency } from "@/lib/format"
+import type { AdminService } from "@/types/admin"
 import {
   deleteAdminServiceAction,
   setAdminServiceActiveAction,
   setAdminServiceStatusAction,
 } from "@/lib/admin-actions"
 import { cn } from "@/lib/utils"
-
-const statusStyles = {
-  pending: "bg-amber-500/10 text-amber-700 dark:text-amber-300",
-  approved: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
-  rejected: "bg-destructive/10 text-destructive",
-} as const
-
-function formatPrice(price: number) {
-  return new Intl.NumberFormat("en-US", {
-    style: "currency",
-    currency: "USD",
-    maximumFractionDigits: 0,
-  }).format(price)
-}
 
 export function AdminServicesTable({ services }: { services: AdminService[] }) {
   const router = useRouter()
@@ -128,59 +116,44 @@ export function AdminServicesTable({ services }: { services: AdminService[] }) {
   return (
     <div>
       <div className="grid gap-3 rounded-2xl border border-border bg-card p-4 sm:grid-cols-2 xl:grid-cols-4">
-        <label className="grid gap-1.5 sm:col-span-2 xl:col-span-1">
-          <span className="text-xs font-medium">Search services</span>
-          <span className="relative">
-            <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder="Name, vendor, location"
-              className="h-9 rounded-xl pl-9"
-              type="search"
-            />
-          </span>
-        </label>
-        <label className="grid gap-1.5">
-          <span className="text-xs font-medium">Review status</span>
-          <select
-            value={statusFilter}
-            onChange={(event) => setStatusFilter(event.target.value)}
-            className="h-9 rounded-xl border border-input bg-background px-3 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-          >
-            <option value="all">All statuses</option>
-            <option value="pending">Pending</option>
-            <option value="approved">Approved</option>
-            <option value="rejected">Rejected</option>
-          </select>
-        </label>
-        <label className="grid gap-1.5">
-          <span className="text-xs font-medium">Category</span>
-          <select
-            value={categoryFilter}
-            onChange={(event) => setCategoryFilter(event.target.value)}
-            className="h-9 rounded-xl border border-input bg-background px-3 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-          >
-            <option value="all">All categories</option>
-            {serviceCategories.map((category) => (
-              <option key={category.value} value={category.value}>
-                {category.label}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="grid gap-1.5">
-          <span className="text-xs font-medium">Availability</span>
-          <select
-            value={activeFilter}
-            onChange={(event) => setActiveFilter(event.target.value)}
-            className="h-9 rounded-xl border border-input bg-background px-3 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-          >
-            <option value="all">All availability</option>
-            <option value="active">Active</option>
-            <option value="inactive">Inactive</option>
-          </select>
-        </label>
+        <div className="sm:col-span-2 xl:col-span-1">
+          <SearchField
+            label="Search services"
+            value={query}
+            onValueChange={setQuery}
+            placeholder="Name, vendor, location"
+          />
+        </div>
+        <FilterSelect
+          label="Review status"
+          value={statusFilter}
+          onValueChange={setStatusFilter}
+          options={[
+            { value: "all", label: "All statuses" },
+            { value: "pending", label: "Pending" },
+            { value: "approved", label: "Approved" },
+            { value: "rejected", label: "Rejected" },
+          ]}
+        />
+        <FilterSelect
+          label="Category"
+          value={categoryFilter}
+          onValueChange={setCategoryFilter}
+          options={[
+            { value: "all", label: "All categories" },
+            ...serviceCategories,
+          ]}
+        />
+        <FilterSelect
+          label="Availability"
+          value={activeFilter}
+          onValueChange={setActiveFilter}
+          options={[
+            { value: "all", label: "All availability" },
+            { value: "active", label: "Active" },
+            { value: "inactive", label: "Inactive" },
+          ]}
+        />
       </div>
 
       <div className="mt-3 flex items-center justify-between gap-3 text-xs text-muted-foreground">
@@ -241,20 +214,13 @@ export function AdminServicesTable({ services }: { services: AdminService[] }) {
                   </p>
                 </td>
                 <td className="px-4 py-3.5">
-                  <p className="font-medium">{formatPrice(service.price)}</p>
+                  <p className="font-medium">{formatCurrency(service.price)}</p>
                   <p className="mt-1 text-xs text-muted-foreground">
                     {service.location || "No location provided"}
                   </p>
                 </td>
                 <td className="px-4 py-3.5">
-                  <span
-                    className={cn(
-                      "inline-flex rounded-full px-2.5 py-1 text-xs font-medium capitalize",
-                      statusStyles[service.status]
-                    )}
-                  >
-                    {service.status}
-                  </span>
+                  <ServiceStatusBadge status={service.status} />
                 </td>
                 <td className="px-4 py-3.5">
                   {service.status === "approved" ? (

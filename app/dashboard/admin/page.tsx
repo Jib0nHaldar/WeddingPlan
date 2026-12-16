@@ -8,7 +8,7 @@ import {
   Store,
 } from "lucide-react"
 
-import { BookingStatCard } from "@/components/dashboard/customer/booking-stat-card"
+import { DashboardStatCard } from "@/components/dashboard/stat-card"
 import { DashboardPage } from "@/components/dashboard/dashboard-page"
 import { Button } from "@/components/ui/button"
 import { getAdminDashboardStats } from "@/lib/admin-data"
@@ -22,37 +22,37 @@ export default async function AdminOverviewPage() {
       description="A quick view of activity across the WeddingPlan marketplace."
     >
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-        <BookingStatCard
+        <DashboardStatCard
           label="Total registered users"
           value={stats.totalUsers}
           icon={Users}
           tone="brand"
         />
-        <BookingStatCard
+        <DashboardStatCard
           label="Total vendors"
           value={stats.totalVendors}
           icon={Store}
           tone="accepted"
         />
-        <BookingStatCard
+        <DashboardStatCard
           label="Total customers"
           value={stats.totalCustomers}
           icon={UserRound}
           tone="brand"
         />
-        <BookingStatCard
+        <DashboardStatCard
           label="Total services"
           value={stats.totalServices}
           icon={Briefcase}
           tone="brand"
         />
-        <BookingStatCard
+        <DashboardStatCard
           label="Pending services"
           value={stats.pendingServices}
           icon={Clock3}
           tone="pending"
         />
-        <BookingStatCard
+        <DashboardStatCard
           label="Total transactions"
           value={stats.totalTransactions}
           icon={CreditCard}

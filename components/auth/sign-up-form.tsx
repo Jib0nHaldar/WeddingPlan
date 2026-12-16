@@ -23,8 +23,9 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { authClient } from "@/lib/auth-client"
 import { fileToProfileImage, uploadProfileImage } from "@/lib/profile-image"
+import type { SignUpRole } from "@/types/app"
 
-export type AccountRole = "customer" | "vendor"
+export type AccountRole = SignUpRole
 
 const roles = [
   {
