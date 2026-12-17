@@ -19,7 +19,7 @@ import { getVendorServices } from "@/lib/services"
 import { cn } from "@/lib/utils"
 import {
   activeServiceLimit,
-  normalizeVendorPlan,
+  resolveUserVendorPlan,
   vendorPlanLabel,
 } from "@/lib/vendor-plan"
 
@@ -29,7 +29,7 @@ export default async function VendorOverviewPage() {
     getVendorServices(user.id),
     getVendorBookings(user.id),
   ])
-  const plan = normalizeVendorPlan(user.vendorPlan)
+  const plan = resolveUserVendorPlan(user)
   const summary = summarizeBookings(bookings)
   const activeCount = services.filter((service) => service.active).length
   const limit = activeServiceLimit(plan)

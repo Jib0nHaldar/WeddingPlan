@@ -3,9 +3,9 @@ import type { Metadata } from "next"
 import { SignUpForm } from "@/components/auth/sign-up-form"
 
 export const metadata: Metadata = {
-  title: "Create your account | WeddingPlan",
+  title: "Create your account | WedPlan",
   description:
-    "Join WeddingPlan as a couple planning your wedding or a vendor offering curated services.",
+    "Join WedPlan as a couple planning your wedding or a vendor offering curated services.",
 }
 
 type SignUpPageProps = {

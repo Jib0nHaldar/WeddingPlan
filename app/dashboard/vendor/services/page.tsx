@@ -6,17 +6,17 @@ import { VendorServicesList } from "@/components/dashboard/vendor/vendor-service
 import { Button } from "@/components/ui/button"
 import { getSessionUser } from "@/lib/auth-guard"
 import { getVendorServices } from "@/lib/services"
-import { normalizeVendorPlan } from "@/lib/vendor-plan"
+import { resolveUserVendorPlan } from "@/lib/vendor-plan"
 
 export default async function VendorServicesPage() {
   const user = await getSessionUser()
   const services = await getVendorServices(user.id)
-  const plan = normalizeVendorPlan(user.vendorPlan)
+  const plan = resolveUserVendorPlan(user)
 
   return (
     <DashboardPage
       title="My Services"
-      description="Manage the wedding services you have submitted to WeddingPlan."
+      description="Manage the wedding services you have submitted to WedPlan."
     >
       {services.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-border bg-card/70 px-6 py-12 text-center">

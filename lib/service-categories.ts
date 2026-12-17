@@ -37,6 +37,18 @@ export function isServiceCategory(value: unknown): value is ServiceCategory {
   return serviceCategories.some((category) => category.value === value)
 }
 
+/**
+ * Accepts either the short key ("photography") or the canonical label
+ * ("Photography & Videography") so listings saved by older versions still map.
+ */
 export function getServiceCategory(value: unknown) {
-  return serviceCategories.find((category) => category.value === value)
+  return serviceCategories.find(
+    (category) =>
+      category.value === value ||
+      category.label.toLowerCase() === String(value).trim().toLowerCase()
+  )
+}
+
+export function normalizeServiceCategory(value: unknown): ServiceCategory | null {
+  return getServiceCategory(value)?.value ?? null
 }

@@ -18,10 +18,7 @@ import { Switch } from "@/components/ui/switch"
 import { ServiceStatusBadge } from "@/components/services/service-status-badge"
 import type { VendorServiceSummary } from "@/types/services"
 import { formatCurrency } from "@/lib/format"
-import {
-  deleteVendorServiceAction,
-  setVendorServiceActiveAction,
-} from "@/lib/vendor-service-actions"
+import { apiFetch } from "@/lib/api/client"
 import {
   activeServiceLimit,
   FREE_ACTIVE_SERVICE_LIMIT,
@@ -56,15 +53,10 @@ export function VendorServicesList({
 
     try {
       const nextActive = !service.active
-      const result = await setVendorServiceActiveAction({
-        serviceId: service.id,
-        active: nextActive,
+      await apiFetch(`/services/${service.id}/availability`, {
+        method: "PATCH",
+        body: JSON.stringify({ isActive: nextActive }),
       })
-
-      if (!result.ok) {
-        setError(result.error)
-        return
-      }
 
       setItems((current) =>
         current.map((item) =>
@@ -72,8 +64,12 @@ export function VendorServicesList({
         )
       )
       router.refresh()
-    } catch {
-      setError("We couldn't update availability. Please try again.")
+    } catch (error) {
+      setError(
+        error instanceof Error
+          ? error.message
+          : "We couldn't update availability. Please try again."
+      )
     } finally {
       setPendingToggle(null)
     }
@@ -88,18 +84,17 @@ export function VendorServicesList({
     setError(null)
 
     try {
-      const result = await deleteVendorServiceAction(service.id)
-
-      if (!result.ok) {
-        setError(result.error)
-        return
-      }
+      await apiFetch(`/services/${service.id}`, { method: "DELETE" })
 
       setItems((current) => current.filter((item) => item.id !== service.id))
       setConfirmDelete(null)
       router.refresh()
-    } catch {
-      setError("We couldn't delete that service. Please try again.")
+    } catch (error) {
+      setError(
+        error instanceof Error
+          ? error.message
+          : "We couldn't delete that service. Please try again."
+      )
     } finally {
       setPendingDelete(null)
     }

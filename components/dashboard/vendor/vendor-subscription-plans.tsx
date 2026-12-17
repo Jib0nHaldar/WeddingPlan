@@ -1,7 +1,6 @@
 "use client"
 
 import * as React from "react"
-import { useRouter } from "next/navigation"
 import {
   Check,
   CheckCircle2,
@@ -15,7 +14,7 @@ import {
 
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
-import { upgradeVendorPlanAction } from "@/lib/vendor-plan-actions"
+import { apiFetch } from "@/lib/api/client"
 import {
   activeServiceLimit,
   FREE_ACTIVE_SERVICE_LIMIT,
@@ -43,8 +42,7 @@ export function VendorSubscriptionPlans({
   plan: VendorPlan
   activeCount: number
 }) {
-  const router = useRouter()
-  const [currentPlan, setCurrentPlan] = React.useState<VendorPlan>(plan)
+  const currentPlan: VendorPlan = plan
   const [isUpgrading, setIsUpgrading] = React.useState(false)
   const [feedback, setFeedback] = React.useState<{
     tone: "success" | "error"
@@ -63,23 +61,21 @@ export function VendorSubscriptionPlans({
     setFeedback(null)
 
     try {
-      const result = await upgradeVendorPlanAction()
-
-      if (!result.ok) {
-        setFeedback({ tone: "error", text: result.error })
-        return
-      }
-
-      setCurrentPlan("premium")
+      const result = await apiFetch<{ url: string }>("/stripe/checkout", {
+        method: "POST",
+      })
       setFeedback({
         tone: "success",
-        text: "Your Premium Plan is active. You now have unlimited services.",
+        text: "Redirecting to secure Stripe Checkout…",
       })
-      router.refresh()
-    } catch {
+      window.location.assign(result.url)
+    } catch (error) {
       setFeedback({
         tone: "error",
-        text: "We couldn't upgrade your plan. Please try again.",
+        text:
+          error instanceof Error
+            ? error.message
+            : "We couldn't upgrade your plan. Please try again.",
       })
     } finally {
       setIsUpgrading(false)

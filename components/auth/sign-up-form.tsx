@@ -22,6 +22,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { authClient } from "@/lib/auth-client"
+import { apiFetch } from "@/lib/api/client"
 import { fileToProfileImage, uploadProfileImage } from "@/lib/profile-image"
 import type { SignUpRole } from "@/types/app"
 
@@ -120,7 +121,7 @@ export function SignUpForm({ defaultRole = "customer" }: SignUpFormProps) {
         name: fullName,
         email,
         password,
-        role: selectedRole,
+        accountType: selectedRole,
       })
 
       if (error) {
@@ -135,13 +136,11 @@ export function SignUpForm({ defaultRole = "customer" }: SignUpFormProps) {
       if (profileImage) {
         try {
           const image = await uploadProfileImage(profileImage)
-          const { error: imageError } = await authClient.updateUser({ image })
-
-          if (imageError) {
-            throw new Error(
-              imageError.message ?? "Could not save your profile photo."
-            )
-          }
+          await apiFetch("/users/me", {
+            method: "PATCH",
+            body: JSON.stringify({ image }),
+          })
+          window.dispatchEvent(new Event("wedplan:session-updated"))
         } catch {
           setErrorMessage(
             "Your account was created, but the profile photo could not be uploaded. You can add it from Profile Settings."
@@ -150,7 +149,8 @@ export function SignUpForm({ defaultRole = "customer" }: SignUpFormProps) {
         }
       }
 
-      router.push("/")
+      window.dispatchEvent(new Event("wedplan:session-updated"))
+      router.push(`/dashboard/${selectedRole}`)
       router.refresh()
     } catch {
       setErrorMessage("Something went wrong. Please try again.")
@@ -162,7 +162,7 @@ export function SignUpForm({ defaultRole = "customer" }: SignUpFormProps) {
 
   return (
     <AuthCard
-      title="Create your WeddingPlan account"
+      title="Create your WedPlan account"
       description="Join as a couple planning your wedding or a vendor offering curated services."
       footer={
         <p className="text-center text-sm text-muted-foreground">
@@ -357,7 +357,11 @@ export function SignUpForm({ defaultRole = "customer" }: SignUpFormProps) {
           <span className="h-px flex-1 bg-border" />
         </div>
 
-        <GoogleButton label="Sign up with Google" role={role} />
+        <GoogleButton
+          label="Sign up with Google"
+          role={role}
+          callbackURL={`/dashboard/${role}`}
+        />
       </form>
     </AuthCard>
   )

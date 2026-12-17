@@ -7,7 +7,7 @@ import { CheckCircle2, Loader2, ShieldAlert, ShieldCheck } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { FilterSelect, SearchField } from "@/components/ui/filter-fields"
 import type { AdminUser } from "@/types/admin"
-import { setAdminUserBlockedAction } from "@/lib/admin-actions"
+import { apiFetch } from "@/lib/api/client"
 import { formatShortDate } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
@@ -17,6 +17,9 @@ export function AdminUsersTable({ users }: { users: AdminUser[] }) {
   const [role, setRole] = React.useState("all")
   const [accountStatus, setAccountStatus] = React.useState("all")
   const [pendingId, setPendingId] = React.useState<string | null>(null)
+  const [confirmBlockId, setConfirmBlockId] = React.useState<string | null>(
+    null
+  )
   const [feedback, setFeedback] = React.useState<string | null>(null)
 
   const filteredUsers = React.useMemo(() => {
@@ -39,33 +42,24 @@ export function AdminUsersTable({ users }: { users: AdminUser[] }) {
   async function toggleBlocked(user: AdminUser) {
     const nextBlocked = !user.blocked
 
-    if (
-      nextBlocked &&
-      !window.confirm(
-        `Block ${user.name}? Their current sessions will be revoked.`
-      )
-    ) {
-      return
-    }
-
+    setConfirmBlockId(null)
     setPendingId(user.id)
     setFeedback(null)
 
     try {
-      const result = await setAdminUserBlockedAction({
-        userId: user.id,
-        blocked: nextBlocked,
+      await apiFetch(`/admin/users/${user.id}/block`, {
+        method: "PATCH",
+        body: JSON.stringify({ isBlocked: nextBlocked }),
       })
-
-      if (!result.ok) {
-        setFeedback(result.error)
-        return
-      }
 
       setFeedback(`${user.name} was ${nextBlocked ? "blocked" : "unblocked"}.`)
       router.refresh()
-    } catch {
-      setFeedback("We couldn't update that user. Please try again.")
+    } catch (error) {
+      setFeedback(
+        error instanceof Error
+          ? error.message
+          : "We couldn't update that user. Please try again."
+      )
     } finally {
       setPendingId(null)
     }
@@ -170,13 +164,43 @@ export function AdminUsersTable({ users }: { users: AdminUser[] }) {
                     <span className="text-xs text-muted-foreground">
                       Admin account
                     </span>
+                  ) : confirmBlockId === user.id ? (
+                    <div className="flex items-center justify-end gap-2">
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="destructive"
+                        disabled={pendingId !== null}
+                        onClick={() => void toggleBlocked(user)}
+                        className="rounded-full"
+                      >
+                        {pendingId === user.id ? (
+                          <Loader2 className="size-3.5 animate-spin" />
+                        ) : null}
+                        Confirm block
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        disabled={pendingId !== null}
+                        onClick={() => setConfirmBlockId(null)}
+                        className="rounded-full"
+                      >
+                        Cancel
+                      </Button>
+                    </div>
                   ) : (
                     <Button
                       type="button"
                       size="sm"
                       variant={user.blocked ? "outline" : "destructive"}
                       disabled={pendingId !== null}
-                      onClick={() => void toggleBlocked(user)}
+                      onClick={() =>
+                        user.blocked
+                          ? void toggleBlocked(user)
+                          : setConfirmBlockId(user.id)
+                      }
                       className="rounded-full"
                     >
                       {pendingId === user.id ? (

@@ -19,7 +19,7 @@ export default async function AdminOverviewPage() {
   return (
     <DashboardPage
       title="Overview"
-      description="A quick view of activity across the WeddingPlan marketplace."
+      description="A quick view of activity across the WedPlan marketplace."
     >
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         <DashboardStatCard

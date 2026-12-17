@@ -15,8 +15,7 @@ import { GoogleAccountLink } from "@/components/auth/google-account-link"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Textarea } from "@/components/ui/textarea"
-import { authClient } from "@/lib/auth-client"
+import { apiFetch } from "@/lib/api/client"
 import { fileToProfileImage, uploadProfileImage } from "@/lib/profile-image"
 import type { AppRole } from "@/types/app"
 import { cn } from "@/lib/utils"
@@ -25,15 +24,6 @@ import type { ProfileSettingsUser } from "@/types/profile"
 
 export type { ProfileSettingsUser } from "@/types/profile"
 
-type ProfileValues = {
-  name: string
-  phone: string
-  city: string
-  bio: string
-  businessName: string
-  weddingDate: string
-}
-
 type Feedback = {
   tone: "success" | "error"
   text: string
@@ -41,39 +31,25 @@ type Feedback = {
 
 const ACCEPTED_PHOTO_TYPES = ["image/png", "image/jpeg", "image/webp"]
 const MAX_PHOTO_BYTES = 5 * 1024 * 1024
-const BIO_MAX_LENGTH = 500
 
 const roleContent: Record<
   AppRole,
-  {
-    roleLabel: string
-    formDescription: string
-    bioLabel: string
-    bioPlaceholder: string
-  }
+  { roleLabel: string; formDescription: string }
 > = {
   customer: {
     roleLabel: "Customer",
     formDescription:
-      "Update your personal details and avatar. Your role is managed securely by the platform.",
-    bioLabel: "About your wedding",
-    bioPlaceholder:
-      "Share your venue ideas, guest count, or the style you are planning…",
+      "Update your display name and avatar. Your role is managed securely by the platform.",
   },
   vendor: {
     roleLabel: "Vendor",
     formDescription:
-      "Update your personal details and avatar. Role and subscription status are managed securely by the platform.",
-    bioLabel: "Bio / About",
-    bioPlaceholder:
-      "Tell couples about your studio, your style, and what makes your service special…",
+      "Update your display name, business name, and avatar. Role and subscription status are managed securely by the platform.",
   },
   admin: {
     roleLabel: "Admin",
     formDescription:
-      "Update your personal details and avatar. Your role is managed securely by the platform.",
-    bioLabel: "Bio / About",
-    bioPlaceholder: "Tell the team a little about yourself…",
+      "Update your display name and avatar. Your role is managed securely by the platform.",
   },
 }
 
@@ -99,22 +75,14 @@ export function ProfileSettingsForm({
   const fileInputRef = React.useRef<HTMLInputElement>(null)
   const content = roleContent[role]
 
-  const [values, setValues] = React.useState<ProfileValues>({
-    name: user.name,
-    phone: user.phone ?? "",
-    city: user.city ?? "",
-    bio: user.bio ?? "",
-    businessName: user.businessName ?? "",
-    weddingDate: user.weddingDate ?? "",
-  })
+  const [name, setName] = React.useState(user.name)
+  const [businessName, setBusinessName] = React.useState(
+    user.businessName ?? ""
+  )
   const [image, setImage] = React.useState<string | null>(user.image)
   const [isProcessingPhoto, setIsProcessingPhoto] = React.useState(false)
   const [isSaving, setIsSaving] = React.useState(false)
   const [feedback, setFeedback] = React.useState<Feedback | null>(null)
-
-  function setField(field: keyof ProfileValues, value: string) {
-    setValues((current) => ({ ...current, [field]: value }))
-  }
 
   async function handlePhotoChange(event: React.ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0]
@@ -162,9 +130,9 @@ export function ProfileSettingsForm({
       return
     }
 
-    const name = values.name.trim()
+    const trimmedName = name.trim()
 
-    if (!name) {
+    if (!trimmedName) {
       setFeedback({ tone: "error", text: "Please enter your full name." })
       return
     }
@@ -180,30 +148,23 @@ export function ProfileSettingsForm({
         setImage(profileImage)
       }
 
-      const { error } = await authClient.updateUser({
-        name,
-        phone: values.phone.trim(),
-        city: values.city.trim(),
-        bio: values.bio.trim(),
-        ...(role === "vendor"
-          ? { businessName: values.businessName.trim() }
-          : {}),
-        ...(role === "customer" ? { weddingDate: values.weddingDate } : {}),
-        ...(profileImage && profileImage !== user.image
-          ? { image: profileImage }
-          : {}),
-      })
+      const payload: Record<string, unknown> = { name: trimmedName }
 
-      if (error) {
-        setFeedback({
-          tone: "error",
-          text:
-            error.message ?? "Could not save your changes. Please try again.",
-        })
-        return
+      if (role === "vendor") {
+        payload.businessName = businessName.trim()
       }
 
+      if (profileImage && profileImage !== user.image) {
+        payload.image = profileImage
+      }
+
+      await apiFetch("/users/me", {
+        method: "PATCH",
+        body: JSON.stringify(payload),
+      })
+
       setFeedback({ tone: "success", text: "Your profile has been updated." })
+      window.dispatchEvent(new Event("wedplan:session-updated"))
       router.refresh()
     } catch (error) {
       setFeedback({
@@ -242,12 +203,9 @@ export function ProfileSettingsForm({
       <form onSubmit={handleSubmit} className="px-5 py-5 sm:px-6">
         <div className="flex flex-col gap-4 rounded-xl border border-border/70 bg-background p-4 sm:flex-row sm:items-center">
           <Avatar className="size-16" size="lg">
-            <AvatarImage
-              src={image ?? undefined}
-              alt={values.name || "Profile photo"}
-            />
+            <AvatarImage src={image ?? undefined} alt={name || "Profile photo"} />
             <AvatarFallback className="bg-brand-soft text-base font-semibold text-brand-soft-foreground">
-              {getInitials(values.name, user.email)}
+              {getInitials(name, user.email)}
             </AvatarFallback>
           </Avatar>
 
@@ -294,8 +252,8 @@ export function ProfileSettingsForm({
               autoComplete="name"
               required
               maxLength={80}
-              value={values.name}
-              onChange={(event) => setField("name", event.target.value)}
+              value={name}
+              onChange={(event) => setName(event.target.value)}
               className="h-9"
             />
           </div>
@@ -324,78 +282,12 @@ export function ProfileSettingsForm({
                 name="businessName"
                 maxLength={80}
                 placeholder="e.g. Rosewood Gardens"
-                value={values.businessName}
-                onChange={(event) =>
-                  setField("businessName", event.target.value)
-                }
+                value={businessName}
+                onChange={(event) => setBusinessName(event.target.value)}
                 className="h-9"
               />
             </div>
           ) : null}
-
-          <div className="grid gap-1.5">
-            <Label htmlFor="phone">Phone Number</Label>
-            <Input
-              id="phone"
-              name="phone"
-              type="tel"
-              autoComplete="tel"
-              maxLength={32}
-              placeholder="+1 (555) 123-4567"
-              value={values.phone}
-              onChange={(event) => setField("phone", event.target.value)}
-              className="h-9"
-            />
-          </div>
-
-          <div className="grid gap-1.5">
-            <Label htmlFor="city">City / Location</Label>
-            <Input
-              id="city"
-              name="city"
-              autoComplete="address-level2"
-              maxLength={80}
-              placeholder="e.g. Napa Valley, CA"
-              value={values.city}
-              onChange={(event) => setField("city", event.target.value)}
-              className="h-9"
-            />
-          </div>
-
-          {role === "customer" ? (
-            <div className="grid gap-1.5 sm:col-span-2">
-              <Label htmlFor="wedding-date">Wedding Date</Label>
-              <Input
-                id="wedding-date"
-                name="weddingDate"
-                type="date"
-                value={values.weddingDate}
-                onChange={(event) =>
-                  setField("weddingDate", event.target.value)
-                }
-                className="h-9"
-              />
-              <p className="text-xs leading-4 text-muted-foreground">
-                Helps vendors check availability for your big day.
-              </p>
-            </div>
-          ) : null}
-
-          <div className="grid gap-1.5 sm:col-span-2">
-            <Label htmlFor="bio">{content.bioLabel}</Label>
-            <Textarea
-              id="bio"
-              name="bio"
-              rows={4}
-              maxLength={BIO_MAX_LENGTH}
-              placeholder={content.bioPlaceholder}
-              value={values.bio}
-              onChange={(event) => setField("bio", event.target.value)}
-            />
-            <p className="text-right text-xs text-muted-foreground">
-              {values.bio.length}/{BIO_MAX_LENGTH}
-            </p>
-          </div>
         </div>
 
         <div className="mt-6 flex flex-col gap-3 border-t border-border/70 pt-5 sm:flex-row sm:items-center sm:gap-4">
@@ -431,7 +323,7 @@ export function ProfileSettingsForm({
             </p>
           ) : (
             <p className="text-xs text-muted-foreground">
-              Changes are saved to your WeddingPlan account.
+              Changes are saved to your WedPlan account.
             </p>
           )}
         </div>

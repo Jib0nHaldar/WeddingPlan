@@ -75,9 +75,19 @@ function getRoleLabel(role?: string | null) {
 export function SiteHeader() {
   const pathname = usePathname()
   const router = useRouter()
-  const { data: session, isPending } = authClient.useSession()
+  const { data: session, isPending, refetch } = authClient.useSession()
   const [mobileOpen, setMobileOpen] = React.useState(false)
   const [isSigningOut, setIsSigningOut] = React.useState(false)
+
+  React.useEffect(() => {
+    function refreshSession() {
+      void refetch({ query: { disableCookieCache: true } })
+    }
+
+    window.addEventListener("wedplan:session-updated", refreshSession)
+    return () =>
+      window.removeEventListener("wedplan:session-updated", refreshSession)
+  }, [refetch])
 
   const user = session?.user
   const displayName = getDisplayName(user?.name, user?.email)

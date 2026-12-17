@@ -30,3 +30,17 @@ export type AdminService = {
   active: boolean
   createdAt: string | null
 }
+
+export type AdminTransaction = {
+  id: string
+  vendorId: string
+  vendorName: string
+  vendorEmail: string
+  plan: string
+  amount: number
+  currency: string
+  status: string
+  stripeSessionId: string | null
+  stripeSubscriptionId: string | null
+  createdAt: string | null
+}

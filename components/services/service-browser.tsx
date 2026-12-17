@@ -3,10 +3,14 @@
 import * as React from "react"
 import { MapPin, Search } from "lucide-react"
 
-import { PublicServiceCard } from "@/components/services/public-service-card"
+import {
+  PublicServiceCard,
+} from "@/components/services/public-service-card"
 import { FilterSelect, SearchField } from "@/components/ui/filter-fields"
 import { serviceCategories } from "@/lib/service-categories"
 import type { PublicServiceSummary } from "@/types/services"
+
+type SortOption = "featured" | "price_asc" | "price_desc"
 
 export function ServiceBrowser({
   services,
@@ -22,12 +26,13 @@ export function ServiceBrowser({
       ? initialCategory!
       : ""
   )
+  const [sort, setSort] = React.useState<SortOption>("featured")
 
   const filteredServices = React.useMemo(() => {
     const name = nameQuery.trim().toLocaleLowerCase()
     const location = locationQuery.trim().toLocaleLowerCase()
 
-    return services.filter((service) => {
+    const matched = services.filter((service) => {
       const matchesName =
         !name || service.name.toLocaleLowerCase().includes(name)
       const matchesCategory = !category || service.category === category
@@ -36,12 +41,21 @@ export function ServiceBrowser({
 
       return matchesName && matchesCategory && matchesLocation
     })
-  }, [category, locationQuery, nameQuery, services])
+
+    if (sort === "price_asc") {
+      return [...matched].sort((a, b) => a.price - b.price)
+    }
+    if (sort === "price_desc") {
+      return [...matched].sort((a, b) => b.price - a.price)
+    }
+    return matched
+  }, [category, locationQuery, nameQuery, services, sort])
 
   function clearFilters() {
     setNameQuery("")
     setLocationQuery("")
     setCategory("")
+    setSort("featured")
   }
 
   return (
@@ -76,20 +90,36 @@ export function ServiceBrowser({
             inputClassName="h-10 rounded-xl pl-9"
           />
         </div>
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-border/70 pt-3">
-          <p aria-live="polite" className="text-xs text-muted-foreground">
+        <div className="mt-3 flex flex-wrap items-end justify-between gap-3 border-t border-border/70 pt-3">
+          <p aria-live="polite" className="pb-1 text-xs text-muted-foreground">
             {filteredServices.length}{" "}
             {filteredServices.length === 1 ? "service" : "services"} found
           </p>
-          {nameQuery || locationQuery || category ? (
-            <button
-              type="button"
-              onClick={clearFilters}
-              className="rounded-md px-2 py-1 text-xs font-medium text-brand outline-none hover:bg-brand-soft focus-visible:ring-3 focus-visible:ring-ring/50"
-            >
-              Clear filters
-            </button>
-          ) : null}
+          <div className="flex flex-wrap items-end gap-2">
+            <label className="grid gap-1">
+              <span className="text-xs font-medium">Sort by price</span>
+              <select
+                value={sort}
+                onChange={(event) =>
+                  setSort(event.target.value as SortOption)
+                }
+                className="h-9 rounded-xl border border-input bg-background px-3 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+              >
+                <option value="featured">Featured</option>
+                <option value="price_asc">Price: Low to High</option>
+                <option value="price_desc">Price: High to Low</option>
+              </select>
+            </label>
+            {nameQuery || locationQuery || category || sort !== "featured" ? (
+              <button
+                type="button"
+                onClick={clearFilters}
+                className="mb-1 rounded-md px-2 py-1 text-xs font-medium text-brand outline-none hover:bg-brand-soft focus-visible:ring-3 focus-visible:ring-ring/50"
+              >
+                Clear filters
+              </button>
+            ) : null}
+          </div>
         </div>
       </div>
 

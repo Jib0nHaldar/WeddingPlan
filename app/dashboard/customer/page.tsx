@@ -46,8 +46,8 @@ export default async function CustomerOverviewPage() {
           tone="accepted"
         />
         <DashboardStatCard
-          label="Declined requests"
-          value={summary.declined}
+          label="Rejected requests"
+          value={summary.rejected}
           icon={XCircle}
           tone="declined"
         />

@@ -1,3 +1,5 @@
+import { apiUpload } from "@/lib/api/client"
+
 const PROFILE_MAX_DIMENSION = 256
 const PROFILE_QUALITY = 0.85
 
@@ -91,29 +93,23 @@ export async function dataUrlToFile(dataUrl: string, filename: string) {
   })
 }
 
-/** Uploads a compressed profile image to ImgBB through the authenticated app API. */
+/** Uploads a compressed image to ImgBB through the Express upload API. */
 export async function uploadProfileImage(dataUrl: string) {
   const file = await dataUrlToFile(dataUrl, "profile-image.jpg")
   const formData = new FormData()
   formData.append("file", file)
 
-  const response = await fetch("/api/uploads/profile-image", {
-    method: "POST",
-    body: formData,
-  })
-  const payload: unknown = await response.json().catch(() => null)
-  const result =
-    typeof payload === "object" && payload !== null
-      ? (payload as { url?: unknown; error?: unknown })
-      : null
-
-  if (!response.ok || typeof result?.url !== "string") {
+  try {
+    const result = await apiUpload<{ url: string }>("/uploads/image", formData)
+    if (typeof result?.url !== "string") {
+      throw new Error("We couldn't upload your profile photo. Please try again.")
+    }
+    return result.url
+  } catch (error) {
     throw new Error(
-      typeof result?.error === "string"
-        ? result.error
+      error instanceof Error
+        ? error.message
         : "We couldn't upload your profile photo. Please try again."
     )
   }
-
-  return result.url
 }

@@ -1,12 +1,62 @@
-import { ObjectId } from "mongodb"
-
-import { db } from "@/lib/mongo"
+import { serverApiFetch } from "@/lib/api/server"
 import { getServiceCategory } from "@/lib/service-categories"
 import { normalizeRole } from "@/lib/roles"
-import type { AdminService, AdminUser } from "@/types/admin"
+import type {
+  AdminService,
+  AdminTransaction,
+  AdminUser,
+} from "@/types/admin"
 import type { VendorServiceStatus } from "@/types/services"
 
 export type { AdminService, AdminUser } from "@/types/admin"
+
+type ApiUser = {
+  _id?: unknown
+  id?: unknown
+  name?: unknown
+  email?: unknown
+  role?: unknown
+  phone?: unknown
+  city?: unknown
+  businessName?: unknown
+  blocked?: unknown
+  isBlocked?: unknown
+  emailVerified?: unknown
+  createdAt?: unknown
+}
+
+type ApiAdminService = {
+  _id?: unknown
+  id?: unknown
+  vendorId?: unknown
+  vendorName?: unknown
+  name?: unknown
+  serviceName?: unknown
+  category?: unknown
+  price?: unknown
+  location?: unknown
+  description?: unknown
+  images?: unknown
+  status?: unknown
+  active?: unknown
+  isActive?: unknown
+  createdAt?: unknown
+}
+
+type ApiTransaction = {
+  _id?: unknown
+  id?: unknown
+  vendorId?: unknown
+  vendorName?: unknown
+  vendorEmail?: unknown
+  plan?: unknown
+  amount?: unknown
+  currency?: unknown
+  status?: unknown
+  stripeSessionId?: unknown
+  stripeSubscriptionId?: unknown
+  createdAt?: unknown
+}
 
 function toDateString(value: unknown) {
   if (value instanceof Date) return value.toISOString()
@@ -18,128 +68,55 @@ function toServiceStatus(value: unknown): VendorServiceStatus {
 }
 
 export async function getAdminDashboardStats() {
-  const users = db.collection("user")
-  const services = db.collection("services")
-
-  const [
-    totalUsers,
-    totalVendors,
-    totalCustomers,
-    totalServices,
-    pendingServices,
-    totalTransactions,
-  ] = await Promise.all([
-    users.countDocuments({}),
-    users.countDocuments({ role: "vendor" }),
-    users.countDocuments({ role: "customer" }),
-    services.countDocuments({}),
-    services.countDocuments({ status: "pending" }),
-    db.collection("transactions").countDocuments({}),
-  ])
-
-  return {
-    totalUsers,
-    totalVendors,
-    totalCustomers,
-    totalServices,
-    pendingServices,
-    totalTransactions,
-  }
+  return serverApiFetch<{
+    totalUsers: number
+    totalVendors: number
+    totalCustomers: number
+    totalServices: number
+    pendingServices: number
+    totalTransactions: number
+  }>("/admin/stats")
 }
 
 export async function getAdminUsers(): Promise<AdminUser[]> {
-  const documents = await db
-    .collection("user")
-    .find({})
-    .sort({ createdAt: -1 })
-    .project<{
-      _id: ObjectId
-      name?: unknown
-      email?: unknown
-      role?: unknown
-      phone?: unknown
-      city?: unknown
-      businessName?: unknown
-      blocked?: unknown
-      emailVerified?: unknown
-      createdAt?: unknown
-    }>({
-      name: 1,
-      email: 1,
-      role: 1,
-      phone: 1,
-      city: 1,
-      businessName: 1,
-      blocked: 1,
-      emailVerified: 1,
-      createdAt: 1,
-    })
-    .toArray()
+  const users = await serverApiFetch<ApiUser[]>("/admin/users")
 
-  return documents.map((user) => ({
-    id: String(user._id),
-    name: typeof user.name === "string" ? user.name : "WeddingPlan user",
+  return users.map((user) => ({
+    id: String(user._id ?? user.id ?? ""),
+    name: typeof user.name === "string" ? user.name : "WedPlan user",
     email: typeof user.email === "string" ? user.email : "",
     role: normalizeRole(user.role),
     phone: typeof user.phone === "string" ? user.phone : null,
     city: typeof user.city === "string" ? user.city : null,
     businessName:
       typeof user.businessName === "string" ? user.businessName : null,
-    blocked: user.blocked === true,
+    blocked: user.blocked === true || user.isBlocked === true,
     emailVerified: user.emailVerified === true,
     createdAt: toDateString(user.createdAt),
   }))
 }
 
 export async function getAdminServices(): Promise<AdminService[]> {
-  const documents = await db
-    .collection("services")
-    .find({})
-    .sort({ createdAt: -1 })
-    .project<{
-      _id: ObjectId
-      vendorId?: unknown
-      vendorName?: unknown
-      name?: unknown
-      category?: unknown
-      price?: unknown
-      location?: unknown
-      description?: unknown
-      images?: unknown
-      status?: unknown
-      active?: unknown
-      createdAt?: unknown
-    }>({
-      vendorId: 1,
-      vendorName: 1,
-      name: 1,
-      category: 1,
-      price: 1,
-      location: 1,
-      description: 1,
-      images: 1,
-      status: 1,
-      active: 1,
-      createdAt: 1,
-    })
-    .toArray()
+  const services = await serverApiFetch<ApiAdminService[]>("/admin/services")
 
-  return documents.map((service) => {
+  return services.map((service) => {
     const category = getServiceCategory(service.category)
+    const name =
+      typeof service.name === "string" && service.name.trim()
+        ? service.name
+        : typeof service.serviceName === "string" && service.serviceName.trim()
+          ? service.serviceName
+          : "Wedding service"
 
     return {
-      id: String(service._id),
+      id: String(service._id ?? service.id ?? ""),
       vendorId:
-        typeof service.vendorId === "string"
-          ? service.vendorId
-          : service.vendorId instanceof ObjectId
-            ? String(service.vendorId)
-            : "",
+        typeof service.vendorId === "string" ? service.vendorId : "",
       vendorName:
         typeof service.vendorName === "string" && service.vendorName.trim()
           ? service.vendorName
           : "Wedding professional",
-      name: typeof service.name === "string" ? service.name : "Wedding service",
+      name,
       category: category?.value ?? "photography",
       categoryLabel: category?.label ?? "Wedding service",
       price: typeof service.price === "number" ? service.price : 0,
@@ -152,8 +129,47 @@ export async function getAdminServices(): Promise<AdminService[]> {
           )
         : [],
       status: toServiceStatus(service.status),
-      active: service.active !== false,
+      active: service.active !== false && service.isActive !== false,
       createdAt: toDateString(service.createdAt),
     }
   })
+}
+
+export async function getAdminTransactions(): Promise<AdminTransaction[]> {
+  const transactions = await serverApiFetch<ApiTransaction[]>(
+    "/admin/transactions"
+  )
+
+  return transactions.map((transaction) => ({
+    id: String(transaction._id ?? transaction.id ?? ""),
+    vendorId:
+      typeof transaction.vendorId === "string" ? transaction.vendorId : "",
+    vendorName:
+      typeof transaction.vendorName === "string" && transaction.vendorName
+        ? transaction.vendorName
+        : "Vendor",
+    vendorEmail:
+      typeof transaction.vendorEmail === "string"
+        ? transaction.vendorEmail
+        : "",
+    plan:
+      typeof transaction.plan === "string" ? transaction.plan : "premium",
+    amount:
+      typeof transaction.amount === "number" ? transaction.amount : 0,
+    currency:
+      typeof transaction.currency === "string"
+        ? transaction.currency
+        : "usd",
+    status:
+      typeof transaction.status === "string" ? transaction.status : "pending",
+    stripeSessionId:
+      typeof transaction.stripeSessionId === "string"
+        ? transaction.stripeSessionId
+        : null,
+    stripeSubscriptionId:
+      typeof transaction.stripeSubscriptionId === "string"
+        ? transaction.stripeSubscriptionId
+        : null,
+    createdAt: toDateString(transaction.createdAt),
+  }))
 }

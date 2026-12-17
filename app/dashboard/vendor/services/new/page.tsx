@@ -2,12 +2,12 @@ import { DashboardPage } from "@/components/dashboard/dashboard-page"
 import { ServiceForm } from "@/components/dashboard/vendor/service-form"
 import { getSessionUser } from "@/lib/auth-guard"
 import { getVendorServices } from "@/lib/services"
-import { normalizeVendorPlan } from "@/lib/vendor-plan"
+import { resolveUserVendorPlan } from "@/lib/vendor-plan"
 
 export default async function VendorAddServicePage() {
   const user = await getSessionUser()
   const services = await getVendorServices(user.id)
-  const plan = normalizeVendorPlan(user.vendorPlan)
+  const plan = resolveUserVendorPlan(user)
   const activeCount = services.filter((service) => service.active).length
 
   return (

@@ -20,7 +20,7 @@ export default async function AdminSettingsPage() {
   return (
     <DashboardPage
       title="Admin Profile Settings"
-      description="Update your name, contact details, and profile photo."
+      description="Update your name and profile photo."
     >
       <ProfileSettingsForm role="admin" user={profile} />
     </DashboardPage>

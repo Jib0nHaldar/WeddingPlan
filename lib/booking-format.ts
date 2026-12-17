@@ -9,17 +9,25 @@ export type {
 export const bookingStatuses = [
   "pending",
   "accepted",
-  "declined",
+  "rejected",
+  "cancelled",
 ] as const satisfies ReadonlyArray<BookingStatus>
 
 export const bookingStatusLabels: Record<BookingStatus, string> = {
   pending: "Pending",
   accepted: "Accepted",
-  declined: "Declined",
+  rejected: "Rejected",
+  cancelled: "Cancelled",
 }
 
 export function normalizeBookingStatus(value: unknown): BookingStatus {
-  return value === "accepted" || value === "declined" ? value : "pending"
+  const status = String(value ?? "").toLowerCase()
+
+  if (status === "accepted") return "accepted"
+  if (status === "rejected" || status === "declined") return "rejected"
+  if (status === "cancelled" || status === "canceled") return "cancelled"
+
+  return "pending"
 }
 
 const eventDateFormatter = new Intl.DateTimeFormat("en-GB", {

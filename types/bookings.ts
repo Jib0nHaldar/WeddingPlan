@@ -1,10 +1,18 @@
-export type BookingStatus = "pending" | "accepted" | "declined"
+export type BookingStatus =
+  | "pending"
+  | "accepted"
+  | "rejected"
+  | "cancelled"
 
 export type CustomerBooking = {
   id: string
+  serviceId: string | null
   serviceTitle: string
+  serviceImage: string | null
   vendorName: string
   eventDate: string | null
+  eventLocation: string
+  message: string
   status: BookingStatus
   createdAt: string
 }
@@ -26,7 +34,8 @@ export type BookingSummary = {
   total: number
   pending: number
   accepted: number
-  declined: number
+  rejected: number
+  cancelled: number
 }
 
 export type BookingFormState = {

@@ -23,9 +23,9 @@ import { DashboardStatCard } from "@/components/dashboard/stat-card"
 import { BookingStatusBadge } from "@/components/dashboard/booking-status-badge"
 import { Button } from "@/components/ui/button"
 import { formatEventDate } from "@/lib/booking-format"
+import { apiFetch } from "@/lib/api/client"
 import type { BookingSummary, VendorBooking } from "@/types/bookings"
 import { cn } from "@/lib/utils"
-import { respondToBookingRequestAction } from "@/lib/vendor-booking-actions"
 
 function summarize(bookings: VendorBooking[]): BookingSummary {
   return bookings.reduce<BookingSummary>(
@@ -34,7 +34,7 @@ function summarize(bookings: VendorBooking[]): BookingSummary {
       summary[booking.status] += 1
       return summary
     },
-    { total: 0, pending: 0, accepted: 0, declined: 0 }
+    { total: 0, pending: 0, accepted: 0, rejected: 0, cancelled: 0 }
   )
 }
 
@@ -68,7 +68,7 @@ export function VendorBookingRequests({
 
   async function handleRespond(
     booking: VendorBooking,
-    decision: "accepted" | "declined"
+    decision: "accepted" | "rejected"
   ) {
     if (pendingId) {
       return
@@ -78,15 +78,10 @@ export function VendorBookingRequests({
     setError(null)
 
     try {
-      const result = await respondToBookingRequestAction({
-        bookingId: booking.id,
-        decision,
+      await apiFetch(`/bookings/${booking.id}/status`, {
+        method: "PATCH",
+        body: JSON.stringify({ status: decision }),
       })
-
-      if (!result.ok) {
-        setError(result.error)
-        return
-      }
 
       setItems((current) =>
         current.map((item) =>
@@ -94,8 +89,12 @@ export function VendorBookingRequests({
         )
       )
       router.refresh()
-    } catch {
-      setError("We couldn't update that request. Please try again.")
+    } catch (error) {
+      setError(
+        error instanceof Error
+          ? error.message
+          : "We couldn't update that request. Please try again."
+      )
     } finally {
       setPendingId(null)
     }
@@ -123,8 +122,8 @@ export function VendorBookingRequests({
           tone="accepted"
         />
         <DashboardStatCard
-          label="Declined"
-          value={summary.declined}
+          label="Rejected"
+          value={summary.rejected}
           icon={XCircle}
           tone="declined"
         />
@@ -256,7 +255,7 @@ export function VendorBookingRequests({
                       variant="destructive"
                       className="h-9 rounded-full px-4"
                       disabled={isBusy}
-                      onClick={() => handleRespond(booking, "declined")}
+                      onClick={() => handleRespond(booking, "rejected")}
                     >
                       {isProcessing ? (
                         <Loader2 className="size-4 animate-spin" />
@@ -289,7 +288,9 @@ export function VendorBookingRequests({
                   >
                     {booking.status === "accepted"
                       ? "You accepted this request. The customer can now see your confirmation."
-                      : "You rejected this request. Processed requests cannot be changed."}
+                      : booking.status === "cancelled"
+                        ? "This request was cancelled by the customer."
+                        : "You rejected this request. Processed requests cannot be changed."}
                   </p>
                 )}
               </article>

@@ -17,8 +17,8 @@ const categoryLinks = serviceCategories
 const contactItems = [
   {
     icon: Mail,
-    label: "hello@weddingplan.com",
-    href: "mailto:hello@weddingplan.com",
+    label: "hello@wedplan.com",
+    href: "mailto:hello@wedplan.com",
   },
   {
     icon: Phone,
@@ -133,7 +133,7 @@ export function SiteFooter() {
           <div className="max-w-sm">
             <SiteLogo />
             <p className="mt-4 text-sm leading-6 text-pretty text-muted-foreground">
-              WeddingPlan connects couples with trusted venues, photographers,
+              WedPlan connects couples with trusted venues, photographers,
               florists, and planners — so every detail of your celebration comes
               together beautifully.
             </p>
@@ -145,7 +145,7 @@ export function SiteFooter() {
                     href={social.href}
                     target="_blank"
                     rel="noreferrer noopener"
-                    aria-label={`WeddingPlan on ${social.label}`}
+                    aria-label={`WedPlan on ${social.label}`}
                     className="flex size-9 items-center justify-center rounded-full border border-border bg-background text-muted-foreground transition-colors outline-none hover:border-brand/40 hover:bg-brand-soft hover:text-brand-soft-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
                   >
                     <social.icon className="size-4" />
@@ -225,7 +225,7 @@ export function SiteFooter() {
         </div>
 
         <div className="mt-10 flex flex-col gap-2 border-t border-border/70 pt-6 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
-          <p>© {new Date().getFullYear()} WeddingPlan. All rights reserved.</p>
+          <p>© {new Date().getFullYear()} WedPlan. All rights reserved.</p>
           <p>Thoughtfully planned for couples and wedding professionals.</p>
         </div>
       </div>

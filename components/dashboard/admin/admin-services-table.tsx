@@ -11,11 +11,7 @@ import { ServiceStatusBadge } from "@/components/services/service-status-badge"
 import { serviceCategories } from "@/lib/service-categories"
 import { formatCurrency } from "@/lib/format"
 import type { AdminService } from "@/types/admin"
-import {
-  deleteAdminServiceAction,
-  setAdminServiceActiveAction,
-  setAdminServiceStatusAction,
-} from "@/lib/admin-actions"
+import { apiFetch } from "@/lib/api/client"
 import { cn } from "@/lib/utils"
 
 export function AdminServicesTable({ services }: { services: AdminService[] }) {
@@ -25,6 +21,9 @@ export function AdminServicesTable({ services }: { services: AdminService[] }) {
   const [categoryFilter, setCategoryFilter] = React.useState("all")
   const [activeFilter, setActiveFilter] = React.useState("all")
   const [pendingId, setPendingId] = React.useState<string | null>(null)
+  const [confirmDeleteId, setConfirmDeleteId] = React.useState<string | null>(
+    null
+  )
   const [feedback, setFeedback] = React.useState<string | null>(null)
 
   const filteredServices = React.useMemo(() => {
@@ -56,15 +55,18 @@ export function AdminServicesTable({ services }: { services: AdminService[] }) {
     setFeedback(null)
 
     try {
-      const result = await setAdminServiceStatusAction({ serviceId, status })
-      if (!result.ok) {
-        setFeedback(result.error)
-        return
-      }
+      await apiFetch(`/admin/services/${serviceId}/status`, {
+        method: "PATCH",
+        body: JSON.stringify({ status }),
+      })
       setFeedback("Service status updated.")
       router.refresh()
-    } catch {
-      setFeedback("We couldn't update that service. Please try again.")
+    } catch (error) {
+      setFeedback(
+        error instanceof Error
+          ? error.message
+          : "We couldn't update that service. Please try again."
+      )
     } finally {
       setPendingId(null)
     }
@@ -75,39 +77,38 @@ export function AdminServicesTable({ services }: { services: AdminService[] }) {
     setFeedback(null)
 
     try {
-      const result = await setAdminServiceActiveAction({
-        serviceId: service.id,
-        active: !service.active,
+      await apiFetch(`/admin/services/${service.id}/active`, {
+        method: "PATCH",
+        body: JSON.stringify({ isActive: !service.active }),
       })
-      if (!result.ok) {
-        setFeedback(result.error)
-        return
-      }
       setFeedback(`Service ${service.active ? "deactivated" : "activated"}.`)
       router.refresh()
-    } catch {
-      setFeedback("We couldn't update service availability. Please try again.")
+    } catch (error) {
+      setFeedback(
+        error instanceof Error
+          ? error.message
+          : "We couldn't update service availability. Please try again."
+      )
     } finally {
       setPendingId(null)
     }
   }
 
   async function deleteService(service: AdminService) {
-    if (!window.confirm(`Permanently delete “${service.name}”?`)) return
-
     setPendingId(service.id)
+    setConfirmDeleteId(null)
     setFeedback(null)
 
     try {
-      const result = await deleteAdminServiceAction(service.id)
-      if (!result.ok) {
-        setFeedback(result.error)
-        return
-      }
+      await apiFetch(`/admin/services/${service.id}`, { method: "DELETE" })
       setFeedback("Service deleted.")
       router.refresh()
-    } catch {
-      setFeedback("We couldn't delete that service. Please try again.")
+    } catch (error) {
+      setFeedback(
+        error instanceof Error
+          ? error.message
+          : "We couldn't delete that service. Please try again."
+      )
     } finally {
       setPendingId(null)
     }
@@ -270,22 +271,50 @@ export function AdminServicesTable({ services }: { services: AdminService[] }) {
                       <option value="approved">Approve / Approved</option>
                       <option value="rejected">Reject / Rejected</option>
                     </select>
-                    <Button
-                      type="button"
-                      size="icon-sm"
-                      variant="destructive"
-                      aria-label={`Delete ${service.name}`}
-                      title="Delete service"
-                      disabled={pendingId !== null}
-                      onClick={() => void deleteService(service)}
-                      className="rounded-full"
-                    >
-                      {pendingId === service.id ? (
-                        <Loader2 className="size-3.5 animate-spin" />
-                      ) : (
-                        <Trash2 className="size-3.5" />
-                      )}
-                    </Button>
+                    {confirmDeleteId === service.id ? (
+                      <>
+                        <Button
+                          type="button"
+                          size="xs"
+                          variant="destructive"
+                          disabled={pendingId !== null}
+                          onClick={() => void deleteService(service)}
+                          className="rounded-full"
+                        >
+                          {pendingId === service.id ? (
+                            <Loader2 className="size-3.5 animate-spin" />
+                          ) : null}
+                          Delete
+                        </Button>
+                        <Button
+                          type="button"
+                          size="xs"
+                          variant="outline"
+                          disabled={pendingId !== null}
+                          onClick={() => setConfirmDeleteId(null)}
+                          className="rounded-full"
+                        >
+                          Cancel
+                        </Button>
+                      </>
+                    ) : (
+                      <Button
+                        type="button"
+                        size="icon-sm"
+                        variant="destructive"
+                        aria-label={`Delete ${service.name}`}
+                        title="Delete service"
+                        disabled={pendingId !== null}
+                        onClick={() => setConfirmDeleteId(service.id)}
+                        className="rounded-full"
+                      >
+                        {pendingId === service.id ? (
+                          <Loader2 className="size-3.5 animate-spin" />
+                        ) : (
+                          <Trash2 className="size-3.5" />
+                        )}
+                      </Button>
+                    )}
                   </div>
                 </td>
               </tr>

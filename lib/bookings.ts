@@ -1,6 +1,4 @@
-import { ObjectId } from "mongodb"
-
-import { db } from "@/lib/mongo"
+import { serverApiFetch } from "@/lib/api/server"
 import { normalizeBookingStatus } from "@/lib/booking-format"
 import type {
   BookingStatus,
@@ -8,35 +6,29 @@ import type {
   CustomerBooking,
   VendorBooking,
 } from "@/types/bookings"
-import { getVendorServiceIdValues } from "@/lib/services"
 
 export type { VendorBooking } from "@/types/bookings"
 
-type BookingDocument = {
-  _id: unknown
-  customerId?: string
-  customerName?: unknown
-  customerEmail?: unknown
-  customerPhone?: unknown
-  vendorId?: unknown
-  vendorName?: unknown
+type ApiBooking = {
+  _id?: unknown
+  id?: unknown
   serviceId?: unknown
   serviceTitle?: unknown
   serviceName?: unknown
+  serviceImage?: unknown
+  serviceLocation?: unknown
+  vendorName?: unknown
+  customerId?: unknown
+  customerName?: unknown
+  customerEmail?: unknown
+  customerPhone?: unknown
   eventDate?: unknown
   eventLocation?: unknown
   location?: unknown
-  customerMessage?: unknown
   message?: unknown
+  customerMessage?: unknown
   status?: unknown
   createdAt?: unknown
-}
-
-type CustomerDocument = {
-  _id: ObjectId
-  name?: unknown
-  email?: unknown
-  phone?: unknown
 }
 
 function toIsoString(value: unknown) {
@@ -53,107 +45,70 @@ function firstString(...values: unknown[]) {
   )
 }
 
-function normalizeBooking(document: BookingDocument): CustomerBooking {
+function normalizeCustomerBooking(document: ApiBooking): CustomerBooking {
   return {
-    id: String(document._id),
+    id: String(document._id ?? document.id ?? ""),
+    serviceId:
+      typeof document.serviceId === "string" ? document.serviceId : null,
     serviceTitle:
       firstString(document.serviceTitle, document.serviceName) ??
       "Wedding service",
+    serviceImage:
+      typeof document.serviceImage === "string" &&
+      document.serviceImage.trim() !== ""
+        ? document.serviceImage
+        : null,
     vendorName:
-      typeof document.vendorName === "string"
-        ? document.vendorName
-        : "WeddingPlan vendor",
+      firstString(document.vendorName) ?? "WedPlan vendor",
     eventDate: toIsoString(document.eventDate),
+    eventLocation:
+      firstString(
+        document.eventLocation,
+        document.serviceLocation,
+        document.location
+      ) ?? "",
+    message: firstString(document.message, document.customerMessage) ?? "",
     status: normalizeBookingStatus(document.status),
     createdAt: toIsoString(document.createdAt) ?? new Date().toISOString(),
   }
 }
 
-function normalizeVendorBooking(
-  document: BookingDocument,
-  customer?: CustomerDocument
-): VendorBooking {
+function normalizeVendorBooking(document: ApiBooking): VendorBooking {
   return {
-    id: String(document._id),
-    customerName:
-      firstString(document.customerName, customer?.name) ?? "Customer",
-    customerEmail: firstString(document.customerEmail, customer?.email) ?? "",
-    customerPhone: firstString(document.customerPhone, customer?.phone) ?? "",
+    id: String(document._id ?? document.id ?? ""),
+    customerName: firstString(document.customerName) ?? "Customer",
+    customerEmail: firstString(document.customerEmail) ?? "",
+    customerPhone: firstString(document.customerPhone) ?? "",
     serviceTitle:
       firstString(document.serviceTitle, document.serviceName) ??
       "Wedding service",
     eventDate: toIsoString(document.eventDate),
-    eventLocation: firstString(document.eventLocation, document.location) ?? "",
-    message: firstString(document.customerMessage, document.message) ?? "",
+    eventLocation:
+      firstString(document.eventLocation, document.location) ?? "",
+    message: firstString(document.message, document.customerMessage) ?? "",
     status: normalizeBookingStatus(document.status),
     createdAt: toIsoString(document.createdAt) ?? new Date().toISOString(),
   }
 }
 
 /**
- * Returns the booking requests sent by a customer, newest first. The bookings
- * collection is populated by the booking request flow (service details page).
+ * Returns the booking requests sent by the signed-in customer, newest first.
+ * The Express API scopes results to the authenticated user.
  */
-export async function getCustomerBookings(customerId: string) {
-  const documents = await db
-    .collection<BookingDocument>("bookings")
-    .find({ customerId })
-    .sort({ createdAt: -1 })
-    .limit(100)
-    .toArray()
-
-  return documents.map(normalizeBooking)
+export async function getCustomerBookings(_customerId?: string) {
+  void _customerId
+  const bookings = await serverApiFetch<ApiBooking[]>("/bookings")
+  return bookings.map(normalizeCustomerBooking)
 }
 
 /**
- * Returns requests addressed to a vendor. A request is linked either by
- * `vendorId` or by a `serviceId` that belongs to the vendor, so both new and
- * service-linked bookings show up.
+ * Returns requests addressed to the signed-in vendor. The Express API scopes
+ * results to services owned by the authenticated vendor.
  */
-export async function getVendorBookings(vendorId: string) {
-  const serviceIds = await getVendorServiceIdValues(vendorId)
-  const ownership =
-    serviceIds.length > 0
-      ? { $or: [{ vendorId }, { serviceId: { $in: serviceIds } }] }
-      : { vendorId }
-
-  const documents = await db
-    .collection<BookingDocument>("bookings")
-    .find(ownership)
-    .sort({ createdAt: -1 })
-    .limit(100)
-    .toArray()
-
-  const customerIds = Array.from(
-    new Set(
-      documents
-        .map((document) => document.customerId)
-        .filter((id): id is string => typeof id === "string")
-    )
-  )
-  const customerObjectIds = customerIds
-    .map((id) => (ObjectId.isValid(id) ? new ObjectId(id) : null))
-    .filter((id): id is ObjectId => id !== null)
-
-  const customers =
-    customerObjectIds.length > 0
-      ? await db
-          .collection<CustomerDocument>("user")
-          .find({ _id: { $in: customerObjectIds } })
-          .project<CustomerDocument>({ name: 1, email: 1, phone: 1 })
-          .toArray()
-      : []
-
-  const customersById = new Map(
-    customers.map((customer) => [String(customer._id), customer])
-  )
-
-  return documents.map((document) =>
-    normalizeVendorBooking(
-      document,
-      document.customerId ? customersById.get(document.customerId) : undefined
-    )
-  )
+export async function getVendorBookings(_vendorId?: string) {
+  void _vendorId
+  const bookings = await serverApiFetch<ApiBooking[]>("/bookings")
+  return bookings.map(normalizeVendorBooking)
 }
 
 export function summarizeBookings(
@@ -163,7 +118,8 @@ export function summarizeBookings(
     total: bookings.length,
     pending: 0,
     accepted: 0,
-    declined: 0,
+    rejected: 0,
+    cancelled: 0,
   }
 
   for (const booking of bookings) {

@@ -35,10 +35,7 @@ import {
 import { parseServiceDraft, SERVICE_LIMITS } from "@/lib/service-form"
 import type { VendorServiceSummary } from "@/types/services"
 import { cn } from "@/lib/utils"
-import {
-  createVendorService,
-  updateVendorServiceAction,
-} from "@/lib/vendor-service-actions"
+import { apiFetch, apiUpload } from "@/lib/api/client"
 import {
   activeServiceLimit,
   FREE_ACTIVE_SERVICE_LIMIT,
@@ -95,15 +92,15 @@ export function ServiceForm({
     }
   }
 
-  function removeImage() {
-    setImages([])
+  function removeImage(index: number) {
+    setImages((current) => current.filter((_, itemIndex) => itemIndex !== index))
   }
 
   async function handleImageChange(event: React.ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0]
     event.target.value = ""
 
-    if (!file) {
+    if (!file || images.length >= SERVICE_LIMITS.maxImages) {
       return
     }
 
@@ -129,30 +126,12 @@ export function ServiceForm({
       const body = new FormData()
       body.append("file", upload)
 
-      const response = await fetch("/api/uploads/service-image", {
-        method: "POST",
-        body,
-      })
-      const payload: unknown = await response.json().catch(() => null)
-      const url =
-        typeof payload === "object" && payload !== null && "url" in payload
-          ? (payload as { url?: unknown }).url
-          : null
+      const payload = await apiUpload<{ url: string }>("/uploads/image", body)
+      const url = payload.url
 
-      if (!response.ok || typeof url !== "string") {
-        const error =
-          typeof payload === "object" && payload !== null && "error" in payload
-            ? (payload as { error?: unknown }).error
-            : null
-
-        throw new Error(
-          typeof error === "string"
-            ? error
-            : "We couldn't upload that image. Please try again."
-        )
-      }
-
-      setImages([url])
+      setImages((current) =>
+        current.length >= SERVICE_LIMITS.maxImages ? current : [...current, url]
+      )
     } catch (error) {
       setFeedback({
         tone: "error",
@@ -199,18 +178,13 @@ export function ServiceForm({
     setFeedback(null)
 
     try {
-      const result =
-        mode === "edit" && service
-          ? await updateVendorServiceAction({
-              serviceId: service.id,
-              ...parsed.value,
-            })
-          : await createVendorService(parsed.value)
-
-      if (!result.ok) {
-        setFeedback({ tone: "error", text: result.error })
-        return
-      }
+      await apiFetch(
+        mode === "edit" && service ? `/services/${service.id}` : "/services",
+        {
+          method: mode === "edit" && service ? "PATCH" : "POST",
+          body: JSON.stringify(parsed.value),
+        }
+      )
 
       setFeedback({
         tone: "success",
@@ -221,10 +195,13 @@ export function ServiceForm({
       })
       router.push("/dashboard/vendor/services")
       router.refresh()
-    } catch {
+    } catch (error) {
       setFeedback({
         tone: "error",
-        text: "Something went wrong while saving. Please try again.",
+        text:
+          error instanceof Error
+            ? error.message
+            : "Something went wrong while saving. Please try again.",
       })
     } finally {
       setIsSubmitting(false)
@@ -365,37 +342,49 @@ export function ServiceForm({
       <section className="overflow-hidden rounded-2xl border border-border/70 bg-card shadow-xs">
         <div className="border-b border-border/70 px-5 py-5 sm:px-6">
           <h2 className="font-serif text-2xl font-semibold text-foreground">
-            Service image
+            Service images
           </h2>
           <p className="mt-1 max-w-2xl text-sm leading-6 text-muted-foreground">
-            Upload one cover image for your listing. It appears on your service
-            card and search results.
+            Upload up to {SERVICE_LIMITS.maxImages} images for your listing. The
+            first image is used as the cover on your service cards and search
+            results.
           </p>
         </div>
 
         <div className="px-5 py-5 sm:px-6">
-          <div className="grid max-w-sm grid-cols-1">
-            {images[0] ? (
-              <div className="group relative aspect-[4/3] overflow-hidden rounded-xl border border-border/70 bg-muted">
+          <div className="grid max-w-3xl grid-cols-2 gap-3 sm:grid-cols-3">
+            {images.map((image, index) => (
+              <div
+                key={`${image}-${index}`}
+                className="group relative aspect-[4/3] overflow-hidden rounded-xl border border-border/70 bg-muted"
+              >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
-                  src={images[0]}
-                  alt="Service cover"
+                  src={image}
+                  alt={
+                    index === 0
+                      ? "Service cover image"
+                      : `Service image ${index + 1}`
+                  }
                   className="size-full object-cover"
                 />
-                <span className="absolute bottom-2 left-2 rounded-full bg-black/60 px-2 py-0.5 text-[0.65rem] font-medium text-white">
-                  Cover
-                </span>
+                {index === 0 ? (
+                  <span className="absolute bottom-2 left-2 rounded-full bg-black/60 px-2 py-0.5 text-[0.65rem] font-medium text-white">
+                    Cover
+                  </span>
+                ) : null}
                 <button
                   type="button"
-                  onClick={removeImage}
-                  aria-label="Remove service image"
+                  onClick={() => removeImage(index)}
+                  aria-label={`Remove service image ${index + 1}`}
                   className="absolute top-2 right-2 flex size-7 items-center justify-center rounded-full bg-black/60 text-white transition-colors hover:bg-black/80 focus-visible:ring-3 focus-visible:ring-white/60 focus-visible:outline-none"
                 >
                   <X className="size-4" />
                 </button>
               </div>
-            ) : (
+            ))}
+
+            {images.length < SERVICE_LIMITS.maxImages ? (
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
@@ -411,26 +400,8 @@ export function ServiceForm({
                   {isUploading ? "Uploading…" : "Upload image"}
                 </span>
               </button>
-            )}
+            ) : null}
           </div>
-
-          {images[0] ? (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={isUploading}
-              className="mt-3 h-8 rounded-full px-3"
-              onClick={() => fileInputRef.current?.click()}
-            >
-              {isUploading ? (
-                <Loader2 className="size-3.5 animate-spin" />
-              ) : (
-                <ImagePlus className="size-3.5" />
-              )}
-              {isUploading ? "Uploading…" : "Replace image"}
-            </Button>
-          ) : null}
 
           <input
             ref={fileInputRef}
@@ -473,7 +444,7 @@ export function ServiceForm({
                 <ShieldCheck className="mt-0.5 size-4 shrink-0 text-brand" />
                 {mode === "edit"
                   ? "Saving changes sends the listing back for review so couples only see verified services."
-                  : "Your listing is reviewed by the WeddingPlan team before it goes live, so couples only see verified services."}
+                  : "Your listing is reviewed by the WedPlan team before it goes live, so couples only see verified services."}
               </p>
             )}
           </div>

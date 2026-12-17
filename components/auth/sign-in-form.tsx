@@ -42,7 +42,7 @@ export function SignInForm({
     setIsSubmitting(true)
 
     try {
-      const { error } = await authClient.signIn.email({
+      const { data, error } = await authClient.signIn.email({
         email,
         password,
       })
@@ -52,7 +52,17 @@ export function SignInForm({
         return
       }
 
-      router.push(callbackURL)
+      const role = data?.user?.role ?? "customer"
+      const destination =
+        callbackURL && callbackURL !== "/"
+          ? callbackURL
+          : role === "admin"
+            ? "/dashboard/admin"
+            : role === "vendor"
+              ? "/dashboard/vendor"
+              : "/dashboard/customer"
+      window.dispatchEvent(new Event("wedplan:session-updated"))
+      router.push(destination)
       router.refresh()
     } catch {
       setErrorMessage("Something went wrong. Please try again.")
@@ -68,7 +78,7 @@ export function SignInForm({
       description="Sign in to manage your wedding plans, saved vendors, and bookings."
       footer={
         <p className="text-center text-sm text-muted-foreground">
-          New to WeddingPlan?{" "}
+          New to WedPlan?{" "}
           <Link
             href="/sign-up"
             className="font-semibold text-brand underline-offset-4 hover:underline"
@@ -169,7 +179,7 @@ export function SignInForm({
 
         <GoogleButton
           label="Sign in with Google"
-          callbackURL={callbackURL}
+          callbackURL={callbackURL !== "/" ? callbackURL : "/dashboard"}
           errorCallbackURL={`/sign-in?error=google-account-not-linked&callbackURL=${encodeURIComponent(callbackURL)}`}
         />
       </form>

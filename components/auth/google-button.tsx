@@ -57,7 +57,7 @@ export function GoogleButton({
         provider: "google",
         callbackURL,
         errorCallbackURL,
-        ...(role ? { additionalData: { role } } : {}),
+        ...(role ? { additionalData: { accountType: role } } : {}),
       })
 
       if (error) {

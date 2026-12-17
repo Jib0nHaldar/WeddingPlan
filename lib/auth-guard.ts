@@ -3,7 +3,7 @@ import { redirect } from "next/navigation"
 
 import { auth } from "@/lib/auth"
 import { normalizeRole } from "@/lib/roles"
-import { isUserBlocked } from "@/lib/user-status"
+import { isBlockedUser } from "@/lib/user-status"
 import type { AppRole } from "@/types/app"
 
 export async function getSessionUser() {
@@ -13,7 +13,7 @@ export async function getSessionUser() {
     redirect("/sign-in")
   }
 
-  if (await isUserBlocked(session.user.id)) {
+  if (isBlockedUser(session.user)) {
     redirect("/account-blocked")
   }
 

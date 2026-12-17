@@ -20,10 +20,17 @@ const filterLabels: Record<BookingFilter, string> = {
   all: "All requests",
   pending: bookingStatusLabels.pending,
   accepted: bookingStatusLabels.accepted,
-  declined: bookingStatusLabels.declined,
+  rejected: bookingStatusLabels.rejected,
+  cancelled: bookingStatusLabels.cancelled,
 }
 
-const filters: BookingFilter[] = ["all", "pending", "accepted", "declined"]
+const filters: BookingFilter[] = [
+  "all",
+  "pending",
+  "accepted",
+  "rejected",
+  "cancelled",
+]
 
 export function CustomerBookingsList({
   bookings,

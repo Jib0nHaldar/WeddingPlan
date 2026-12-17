@@ -13,10 +13,10 @@ import {
 
 import { BookingRequestForm } from "@/components/services/booking-request-form"
 import { Button } from "@/components/ui/button"
-import { getServices } from "@/lib/api/services"
+import { getService } from "@/lib/api/services"
 import { auth } from "@/lib/auth"
 import { normalizeRole } from "@/lib/roles"
-import { isUserBlocked } from "@/lib/user-status"
+import { isBlockedUser } from "@/lib/user-status"
 import { formatCurrency } from "@/lib/format"
 
 export const metadata: Metadata = {
@@ -37,12 +37,11 @@ export default async function ServiceDetailsPage({
     redirect(`/sign-in?callbackURL=${encodeURIComponent(callbackURL)}`)
   }
 
-  if (await isUserBlocked(session.user.id)) {
+  if (isBlockedUser(session.user)) {
     redirect("/account-blocked")
   }
 
-  const services = await getServices()
-  const service = services.find((item) => item.id === id)
+  const service = await getService(id)
 
   if (!service) {
     notFound()
@@ -50,7 +49,10 @@ export default async function ServiceDetailsPage({
 
   const role = normalizeRole(session.user.role)
   const isCustomer = role === "customer"
-  const image = service.images[0] || "/wedding-venue.jpg"
+  const images = service.images.length
+    ? service.images
+    : ["/wedding-venue.jpg"]
+  const image = images[0]
   const initials = service.vendorName
     .split(/[\s._-]+/)
     .filter(Boolean)
@@ -83,6 +85,25 @@ export default async function ServiceDetailsPage({
                 {service.categoryLabel}
               </span>
             </div>
+
+            {images.length > 1 ? (
+              <div className="mt-3 grid grid-cols-3 gap-3 sm:grid-cols-4">
+                {images.map((source, index) => (
+                  <div
+                    key={`${source}-${index}`}
+                    className="relative aspect-[4/3] overflow-hidden rounded-xl border border-border bg-muted"
+                  >
+                    <Image
+                      src={source}
+                      alt={`${service.name} image ${index + 1}`}
+                      fill
+                      sizes="(min-width: 640px) 16vw, 33vw"
+                      className="object-cover"
+                    />
+                  </div>
+                ))}
+              </div>
+            ) : null}
 
             <div className="mt-6">
               <div className="flex flex-wrap items-start justify-between gap-4">

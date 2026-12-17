@@ -1,21 +1,16 @@
-import { ReceiptText } from "lucide-react"
+import { DashboardPage } from "@/components/dashboard/dashboard-page"
+import { AdminTransactionsTable } from "@/components/dashboard/admin/admin-transactions-table"
+import { getAdminTransactions } from "@/lib/admin-data"
 
-import {
-  DashboardEmptyState,
-  DashboardPage,
-} from "@/components/dashboard/dashboard-page"
+export default async function AdminTransactionsPage() {
+  const transactions = await getAdminTransactions()
 
-export default function AdminTransactionsPage() {
   return (
     <DashboardPage
       title="Transactions"
-      description="Track subscription and booking payments across the platform."
+      description="Track Premium subscription payments across WedPlan. Records are read-only."
     >
-      <DashboardEmptyState
-        icon={ReceiptText}
-        title="No transactions yet"
-        description="Payments made on WeddingPlan will appear here."
-      />
+      <AdminTransactionsTable transactions={transactions} />
     </DashboardPage>
   )
 }

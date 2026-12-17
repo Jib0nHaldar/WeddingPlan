@@ -20,7 +20,7 @@ export default async function CustomerSettingsPage() {
   return (
     <DashboardPage
       title="Customer Profile Settings"
-      description="Update your name, contact details, and wedding plans."
+      description="Update your name and profile photo."
     >
       <ProfileSettingsForm role="customer" user={profile} />
     </DashboardPage>

@@ -11,7 +11,7 @@ export const SERVICE_LIMITS = {
   descriptionMin: 20,
   descriptionMax: 1000,
   maxPrice: 1_000_000,
-  maxImages: 1,
+  maxImages: 5,
   maxImageUrlLength: 2_048,
 } as const
 
@@ -114,7 +114,7 @@ export function parseServiceDraft(input: {
     : []
 
   if (images.length > SERVICE_LIMITS.maxImages) {
-    return fail(`Add up to ${SERVICE_LIMITS.maxImages} service image.`)
+    return fail(`Add up to ${SERVICE_LIMITS.maxImages} service images.`)
   }
 
   if (!images.every(isServiceImageUrl)) {

@@ -33,7 +33,7 @@ export default function AuthLayout({
           <div className="relative flex h-full flex-col justify-between p-8 text-white xl:p-10">
             <span className="inline-flex w-fit items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3.5 py-1.5 text-xs font-medium text-white/90 backdrop-blur">
               <Heart className="size-3.5 fill-current text-[#e8c97a]" />
-              WeddingPlan
+              WedPlan
             </span>
 
             <div className="max-w-sm">

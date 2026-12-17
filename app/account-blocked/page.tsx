@@ -14,7 +14,7 @@ export default function AccountBlockedPage() {
           Account access is blocked
         </h1>
         <p className="mt-2 text-sm leading-6 text-muted-foreground">
-          This account cannot access protected WeddingPlan features. Contact
+          This account cannot access protected WedPlan features. Contact
           support if you believe this is a mistake.
         </p>
         <Button

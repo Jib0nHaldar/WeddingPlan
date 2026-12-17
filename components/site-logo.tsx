@@ -7,7 +7,7 @@ export function SiteLogo({ className }: { className?: string }) {
   return (
     <Link
       href="/"
-      aria-label="WeddingPlan home"
+      aria-label="WedPlan home"
       className={cn(
         "group flex items-center gap-2.5 rounded-xl outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
         className
@@ -25,7 +25,7 @@ export function SiteLogo({ className }: { className?: string }) {
       </span>
       <span className="flex flex-col leading-none">
         <span className="font-serif text-[1.35rem] font-semibold tracking-tight text-foreground sm:text-2xl">
-          WeddingPlan
+          WedPlan
         </span>
         <span className="mt-1 text-[0.55rem] font-medium tracking-[0.2em] text-muted-foreground uppercase sm:text-[0.6rem]">
           Wedding Marketplace
