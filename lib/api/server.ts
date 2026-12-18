@@ -27,6 +27,7 @@ export async function serverApiFetch<T>(
   const { token: explicitToken, ...requestInit } = init
   const token =
     explicitToken === undefined ? await getServerApiToken() : explicitToken
+    console.log(token, "token")
   const requestHeaders = new Headers(requestInit.headers)
   if (token) {
     requestHeaders.set("Authorization", `Bearer ${token}`)

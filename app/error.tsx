@@ -12,10 +12,16 @@ export default function ErrorPage({
   error: Error & { digest?: string }
   reset: () => void
 }) {
-  const message =
-    error.message && !error.message.toLowerCase().includes("server error")
-      ? error.message
-      : "Something went wrong while loading this page. Please try again."
+  const rawMessage = error.message?.trim()
+  console.log(rawMessage, error)
+  const isGenericServerError =
+    !rawMessage ||
+    /server components render|server error|minified react error|application error/i.test(
+      rawMessage
+    )
+  const message = isGenericServerError
+    ? "Something went wrong while loading this page. Please try again."
+    : rawMessage
 
   return (
     <main className="flex flex-1 items-center justify-center px-4 py-16">
