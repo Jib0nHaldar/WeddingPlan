@@ -13,6 +13,7 @@ import { formatCurrency } from "@/lib/format"
 import type { AdminService } from "@/types/admin"
 import { apiFetch } from "@/lib/api/client"
 import { cn } from "@/lib/utils"
+import { toast } from "sonner"
 
 export function AdminServicesTable({ services }: { services: AdminService[] }) {
   const router = useRouter()
@@ -60,13 +61,17 @@ export function AdminServicesTable({ services }: { services: AdminService[] }) {
         body: JSON.stringify({ status }),
       })
       setFeedback("Service status updated.")
+      toast.success("Service status updated", {
+        description: `Review status set to ${status}.`,
+      })
       router.refresh()
     } catch (error) {
-      setFeedback(
+      const message =
         error instanceof Error
           ? error.message
           : "We couldn't update that service. Please try again."
-      )
+      setFeedback(message)
+      toast.error("Could not update service", { description: message })
     } finally {
       setPendingId(null)
     }
@@ -82,13 +87,18 @@ export function AdminServicesTable({ services }: { services: AdminService[] }) {
         body: JSON.stringify({ isActive: !service.active }),
       })
       setFeedback(`Service ${service.active ? "deactivated" : "activated"}.`)
+      toast.success(
+        `Service ${service.active ? "deactivated" : "activated"}`,
+        { description: service.name }
+      )
       router.refresh()
     } catch (error) {
-      setFeedback(
+      const message =
         error instanceof Error
           ? error.message
           : "We couldn't update service availability. Please try again."
-      )
+      setFeedback(message)
+      toast.error("Could not update availability", { description: message })
     } finally {
       setPendingId(null)
     }
@@ -102,13 +112,15 @@ export function AdminServicesTable({ services }: { services: AdminService[] }) {
     try {
       await apiFetch(`/admin/services/${service.id}`, { method: "DELETE" })
       setFeedback("Service deleted.")
+      toast.success("Service deleted", { description: service.name })
       router.refresh()
     } catch (error) {
-      setFeedback(
+      const message =
         error instanceof Error
           ? error.message
           : "We couldn't delete that service. Please try again."
-      )
+      setFeedback(message)
+      toast.error("Could not delete service", { description: message })
     } finally {
       setPendingId(null)
     }

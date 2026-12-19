@@ -34,6 +34,7 @@ import {
 } from "@/components/ui/sheet"
 import { authClient } from "@/lib/auth-client"
 import { cn } from "@/lib/utils"
+import { toast } from "sonner"
 
 const navItems = [
   { label: "Home", href: "/" },
@@ -106,12 +107,25 @@ export function SiteHeader() {
     setIsSigningOut(true)
 
     try {
-      await authClient.signOut()
+      const { error } = await authClient.signOut()
+
+      if (error) {
+        throw new Error(error.message ?? "Could not sign out. Please try again.")
+      }
+
+      toast.success("Signed out", {
+        description: "You've been signed out securely.",
+      })
       setMobileOpen(false)
       router.replace("/")
       router.refresh()
-    } catch {
-      // Keep the current session UI if the request fails.
+    } catch (error) {
+      toast.error("Could not sign out", {
+        description:
+          error instanceof Error
+            ? error.message
+            : "Please try again in a moment.",
+      })
     } finally {
       setIsSigningOut(false)
     }

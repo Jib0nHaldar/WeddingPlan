@@ -25,6 +25,7 @@ import { authClient } from "@/lib/auth-client"
 import { apiFetch } from "@/lib/api/client"
 import { fileToProfileImage, uploadProfileImage } from "@/lib/profile-image"
 import type { SignUpRole } from "@/types/app"
+import { toast } from "sonner"
 
 export type AccountRole = SignUpRole
 
@@ -103,16 +104,19 @@ export function SignUpForm({ defaultRole = "customer" }: SignUpFormProps) {
 
       if (profilePhoto instanceof File && profilePhoto.size > 0) {
         if (profilePhoto.size > 5 * 1024 * 1024) {
-          setErrorMessage("Profile photo must be 5MB or smaller.")
+          const message = "Profile photo must be 5MB or smaller."
+          setErrorMessage(message)
+          toast.error("Photo not accepted", { description: message })
           return
         }
 
         try {
           profileImage = await fileToProfileImage(profilePhoto)
         } catch {
-          setErrorMessage(
+          const message =
             "Could not process your profile photo. Please choose another image."
-          )
+          setErrorMessage(message)
+          toast.error("Could not process photo", { description: message })
           return
         }
       }
@@ -125,13 +129,17 @@ export function SignUpForm({ defaultRole = "customer" }: SignUpFormProps) {
       })
 
       if (error) {
-        setErrorMessage(
+        const message =
           error.message ?? "Could not create your account. Please try again."
-        )
+        setErrorMessage(message)
+        toast.error("Could not create account", { description: message })
         return
       }
 
       setAccountCreated(true)
+      toast.success("Account created", {
+        description: "Your WedPlan account is ready.",
+      })
 
       if (profileImage) {
         try {
@@ -142,9 +150,10 @@ export function SignUpForm({ defaultRole = "customer" }: SignUpFormProps) {
           })
           window.dispatchEvent(new Event("wedplan:session-updated"))
         } catch {
-          setErrorMessage(
+          const message =
             "Your account was created, but the profile photo could not be uploaded. You can add it from Profile Settings."
-          )
+          setErrorMessage(message)
+          toast.error("Photo upload failed", { description: message })
           return
         }
       }
@@ -153,7 +162,9 @@ export function SignUpForm({ defaultRole = "customer" }: SignUpFormProps) {
       router.push(`/dashboard/${selectedRole}`)
       router.refresh()
     } catch {
-      setErrorMessage("Something went wrong. Please try again.")
+      const message = "Something went wrong. Please try again."
+      setErrorMessage(message)
+      toast.error("Could not create account", { description: message })
     } finally {
       submittingRef.current = false
       setIsSubmitting(false)

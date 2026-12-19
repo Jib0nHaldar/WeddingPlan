@@ -12,6 +12,7 @@ import {
   Trash2,
   TriangleAlert,
 } from "lucide-react"
+import { toast } from "sonner"
 
 import { Button } from "@/components/ui/button"
 import { Switch } from "@/components/ui/switch"
@@ -63,13 +64,18 @@ export function VendorServicesList({
           item.id === service.id ? { ...item, active: nextActive } : item
         )
       )
+      toast.success(
+        nextActive ? "Service activated" : "Service deactivated",
+        { description: service.name }
+      )
       router.refresh()
     } catch (error) {
-      setError(
+      const message =
         error instanceof Error
           ? error.message
           : "We couldn't update availability. Please try again."
-      )
+      setError(message)
+      toast.error("Could not update availability", { description: message })
     } finally {
       setPendingToggle(null)
     }
@@ -88,13 +94,15 @@ export function VendorServicesList({
 
       setItems((current) => current.filter((item) => item.id !== service.id))
       setConfirmDelete(null)
+      toast.success("Service deleted", { description: service.name })
       router.refresh()
     } catch (error) {
-      setError(
+      const message =
         error instanceof Error
           ? error.message
           : "We couldn't delete that service. Please try again."
-      )
+      setError(message)
+      toast.error("Could not delete service", { description: message })
     } finally {
       setPendingDelete(null)
     }

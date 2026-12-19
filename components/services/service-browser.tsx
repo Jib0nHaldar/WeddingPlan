@@ -6,6 +6,7 @@ import { MapPin, Search } from "lucide-react"
 import {
   PublicServiceCard,
 } from "@/components/services/public-service-card"
+import { ApiErrorNotice } from "@/components/ui/api-error-notice"
 import { FilterSelect, SearchField } from "@/components/ui/filter-fields"
 import { serviceCategories } from "@/lib/service-categories"
 import type { PublicServiceSummary } from "@/types/services"
@@ -15,9 +16,11 @@ type SortOption = "featured" | "price_asc" | "price_desc"
 export function ServiceBrowser({
   services,
   initialCategory,
+  unavailable = false,
 }: {
   services: PublicServiceSummary[]
   initialCategory?: string
+  unavailable?: boolean
 }) {
   const [nameQuery, setNameQuery] = React.useState("")
   const [locationQuery, setLocationQuery] = React.useState("")
@@ -56,6 +59,15 @@ export function ServiceBrowser({
     setLocationQuery("")
     setCategory("")
     setSort("featured")
+  }
+
+  if (unavailable) {
+    return (
+      <ApiErrorNotice
+        title="We couldn't load wedding services"
+        description="The service directory is temporarily unavailable. Please try again in a moment."
+      />
+    )
   }
 
   return (

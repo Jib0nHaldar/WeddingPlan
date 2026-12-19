@@ -4,6 +4,7 @@ import * as React from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { ArrowRight, Eye, EyeOff, Loader2, Lock, Mail } from "lucide-react"
+import { toast } from "sonner"
 
 import { AuthCard } from "@/components/auth/auth-card"
 import { GoogleButton } from "@/components/auth/google-button"
@@ -48,7 +49,9 @@ export function SignInForm({
       })
 
       if (error) {
-        setErrorMessage(error.message ?? "Invalid email or password.")
+        const message = error.message ?? "Invalid email or password."
+        setErrorMessage(message)
+        toast.error("Sign in failed", { description: message })
         return
       }
 
@@ -61,11 +64,16 @@ export function SignInForm({
             : role === "vendor"
               ? "/dashboard/vendor"
               : "/dashboard/customer"
+      toast.success("Signed in successfully", {
+        description: "Welcome back to WedPlan.",
+      })
       window.dispatchEvent(new Event("wedplan:session-updated"))
       router.push(destination)
       router.refresh()
     } catch {
-      setErrorMessage("Something went wrong. Please try again.")
+      const message = "Something went wrong. Please try again."
+      setErrorMessage(message)
+      toast.error("Sign in failed", { description: message })
     } finally {
       submittingRef.current = false
       setIsSubmitting(false)

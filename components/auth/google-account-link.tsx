@@ -2,6 +2,7 @@
 
 import * as React from "react"
 import { Loader2, Link2 } from "lucide-react"
+import { toast } from "sonner"
 
 import { Button } from "@/components/ui/button"
 import { authClient } from "@/lib/auth-client"
@@ -22,12 +23,20 @@ export function GoogleAccountLink({ callbackURL }: { callbackURL: string }) {
       })
 
       if (error) {
-        setErrorMessage(
+        const message =
           error.message ?? "Could not link Google. Please try again."
-        )
+        setErrorMessage(message)
+        toast.error("Could not link Google", { description: message })
+        return
       }
+
+      toast.success("Google account linked", {
+        description: "You can now sign in with Google.",
+      })
     } catch {
-      setErrorMessage("Could not link Google. Please try again.")
+      const message = "Could not link Google. Please try again."
+      setErrorMessage(message)
+      toast.error("Could not link Google", { description: message })
     } finally {
       setIsLinking(false)
     }

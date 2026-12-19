@@ -18,6 +18,7 @@ import {
   X,
   XCircle,
 } from "lucide-react"
+import { toast } from "sonner"
 
 import { DashboardStatCard } from "@/components/dashboard/stat-card"
 import { BookingStatusBadge } from "@/components/dashboard/booking-status-badge"
@@ -88,13 +89,20 @@ export function VendorBookingRequests({
           item.id === booking.id ? { ...item, status: decision } : item
         )
       )
+      toast.success(
+        decision === "accepted"
+          ? "Booking request accepted"
+          : "Booking request rejected",
+        { description: `${booking.customerName} · ${booking.serviceTitle}` }
+      )
       router.refresh()
     } catch (error) {
-      setError(
+      const message =
         error instanceof Error
           ? error.message
           : "We couldn't update that request. Please try again."
-      )
+      setError(message)
+      toast.error("Could not update request", { description: message })
     } finally {
       setPendingId(null)
     }

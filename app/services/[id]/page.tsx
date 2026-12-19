@@ -12,8 +12,9 @@ import {
 } from "lucide-react"
 
 import { BookingRequestForm } from "@/components/services/booking-request-form"
+import { ApiErrorNotice } from "@/components/ui/api-error-notice"
 import { Button } from "@/components/ui/button"
-import { getService } from "@/lib/api/services"
+import { getServiceResult } from "@/lib/api/services"
 import { auth } from "@/lib/auth"
 import { normalizeRole } from "@/lib/roles"
 import { isBlockedUser } from "@/lib/user-status"
@@ -41,7 +42,27 @@ export default async function ServiceDetailsPage({
     redirect("/account-blocked")
   }
 
-  const service = await getService(id)
+  const { service, unavailable } = await getServiceResult(id)
+
+  if (unavailable) {
+    return (
+      <main className="flex-1 bg-background">
+        <div className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 sm:py-9 lg:px-8">
+          <Link
+            href="/services"
+            className="inline-flex items-center gap-2 rounded-md text-sm font-medium text-muted-foreground transition outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
+          >
+            <ArrowLeft className="size-4" /> Back to services
+          </Link>
+          <ApiErrorNotice
+            className="mt-5"
+            title="We couldn't load this service right now"
+            description="The service details are temporarily unavailable. Please try again in a moment."
+          />
+        </div>
+      </main>
+    )
+  }
 
   if (!service) {
     notFound()

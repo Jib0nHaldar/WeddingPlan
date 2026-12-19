@@ -10,6 +10,7 @@ import type { AdminUser } from "@/types/admin"
 import { apiFetch } from "@/lib/api/client"
 import { formatShortDate } from "@/lib/format"
 import { cn } from "@/lib/utils"
+import { toast } from "sonner"
 
 export function AdminUsersTable({ users }: { users: AdminUser[] }) {
   const router = useRouter()
@@ -53,13 +54,17 @@ export function AdminUsersTable({ users }: { users: AdminUser[] }) {
       })
 
       setFeedback(`${user.name} was ${nextBlocked ? "blocked" : "unblocked"}.`)
+      toast.success(nextBlocked ? "User blocked" : "User unblocked", {
+        description: user.name,
+      })
       router.refresh()
     } catch (error) {
-      setFeedback(
+      const message =
         error instanceof Error
           ? error.message
           : "We couldn't update that user. Please try again."
-      )
+      setFeedback(message)
+      toast.error("Could not update user", { description: message })
     } finally {
       setPendingId(null)
     }

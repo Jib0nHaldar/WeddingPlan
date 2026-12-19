@@ -8,7 +8,7 @@ import {
   FeaturedWeddingServices,
   WeddingServiceCategoriesSection,
 } from "@/components/home/home-marketplace-sections"
-import { getServices } from "@/lib/api/services"
+import { getServicesResult } from "@/lib/api/services"
 
 const stats = [
   { value: "6+", label: "Curated categories" },
@@ -17,7 +17,7 @@ const stats = [
 ] as const
 
 export default async function Page() {
-  const services = await getServices()
+  const { services, unavailable } = await getServicesResult()
   const featuredServices = services.slice(0, 6)
 
   return (
@@ -132,7 +132,10 @@ export default async function Page() {
           </div>
         </div>
       </section>
-      <FeaturedWeddingServices services={featuredServices} />
+      <FeaturedWeddingServices
+        services={featuredServices}
+        unavailable={unavailable}
+      />
       <WeddingServiceCategoriesSection services={services} />
       <HomeHighlights />
     </main>

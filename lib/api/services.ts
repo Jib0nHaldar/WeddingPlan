@@ -116,6 +116,34 @@ export async function getServices(): Promise<PublicServiceSummary[]> {
     .filter((service): service is PublicServiceSummary => service !== null)
 }
 
+export type PublicServicesResult = {
+  services: PublicServiceSummary[]
+  unavailable: boolean
+}
+
+export async function getServicesResult(): Promise<PublicServicesResult> {
+  try {
+    return { services: await getServices(), unavailable: false }
+  } catch {
+    return { services: [], unavailable: true }
+  }
+}
+
+export type PublicServiceResult = {
+  service: PublicServiceSummary | null
+  unavailable: boolean
+}
+
+export async function getServiceResult(
+  serviceId: string
+): Promise<PublicServiceResult> {
+  try {
+    return { service: await getService(serviceId), unavailable: false }
+  } catch {
+    return { service: null, unavailable: true }
+  }
+}
+
 export async function getService(
   serviceId: string
 ): Promise<PublicServiceSummary | null> {
@@ -129,7 +157,7 @@ export async function getService(
     )
     return mapPublicService(service)
   } catch (error) {
-    if (error instanceof ApiError && error.status < 500) {
+    if (error instanceof ApiError && error.status > 0 && error.status < 500) {
       return null
     }
     throw error

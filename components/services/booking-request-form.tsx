@@ -3,6 +3,7 @@
 import * as React from "react"
 import { useRouter } from "next/navigation"
 import { LoaderCircle, Send } from "lucide-react"
+import { toast } from "sonner"
 
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -34,15 +35,17 @@ export function BookingRequestForm({ serviceId }: { serviceId: string }) {
     const message = String(formData.get("message") ?? "").trim()
 
     if (!eventDate) {
-      setFeedback({ ok: false, message: "Choose your event date." })
+      const message = "Choose your event date."
+      setFeedback({ ok: false, message })
+      toast.error("Check your booking details", { description: message })
       return
     }
 
     if (eventLocation.length < 2) {
-      setFeedback({
-        ok: false,
-        message: "Enter an event location between 2 and 100 characters.",
-      })
+      const message =
+        "Enter an event location between 2 and 100 characters."
+      setFeedback({ ok: false, message })
+      toast.error("Check your booking details", { description: message })
       return
     }
 
@@ -60,29 +63,36 @@ export function BookingRequestForm({ serviceId }: { serviceId: string }) {
         }),
       })
 
+      const successMessage =
+        "Request sent. You can track the vendor's response in My Bookings."
       setFeedback({
         ok: true,
-        message: "Request sent. You can track the vendor's response in My Bookings.",
+        message: successMessage,
       })
+      toast.success("Booking request sent", { description: successMessage })
       router.refresh()
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) {
+        const message = "Your session expired. Please sign in again."
         setFeedback({
           ok: false,
-          message: "Your session expired. Please sign in again.",
+          message,
         })
+        toast.error("Session expired", { description: message })
         const callbackURL = `/services/${encodeURIComponent(serviceId)}`
         router.push(`/sign-in?callbackURL=${encodeURIComponent(callbackURL)}`)
         return
       }
 
+      const message =
+        error instanceof Error
+          ? error.message
+          : "We couldn't send your booking request. Please try again."
       setFeedback({
         ok: false,
-        message:
-          error instanceof Error
-            ? error.message
-            : "We couldn't send your booking request. Please try again.",
+        message,
       })
+      toast.error("Could not send request", { description: message })
     } finally {
       setIsPending(false)
     }

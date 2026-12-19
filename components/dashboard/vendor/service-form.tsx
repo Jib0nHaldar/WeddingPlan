@@ -36,6 +36,7 @@ import { parseServiceDraft, SERVICE_LIMITS } from "@/lib/service-form"
 import type { VendorServiceSummary } from "@/types/services"
 import { cn } from "@/lib/utils"
 import { apiFetch, apiUpload } from "@/lib/api/client"
+import { toast } from "sonner"
 import {
   activeServiceLimit,
   FREE_ACTIVE_SERVICE_LIMIT,
@@ -105,15 +106,19 @@ export function ServiceForm({
     }
 
     if (!ACCEPTED_IMAGE_TYPES.includes(file.type)) {
+      const message = "Please choose a PNG, JPG or WebP image."
       setFeedback({
         tone: "error",
-        text: "Please choose a PNG, JPG or WebP image.",
+        text: message,
       })
+      toast.error("Image not accepted", { description: message })
       return
     }
 
     if (file.size > MAX_IMAGE_BYTES) {
-      setFeedback({ tone: "error", text: "The image must be 5MB or smaller." })
+      const message = "The image must be 5MB or smaller."
+      setFeedback({ tone: "error", text: message })
+      toast.error("Image not accepted", { description: message })
       return
     }
 
@@ -132,14 +137,19 @@ export function ServiceForm({
       setImages((current) =>
         current.length >= SERVICE_LIMITS.maxImages ? current : [...current, url]
       )
+      toast.success("Image uploaded", {
+        description: "Your service image was added.",
+      })
     } catch (error) {
+      const message =
+        error instanceof Error && error.message !== "Failed to fetch"
+          ? error.message
+          : "We couldn't upload that image. Please try again."
       setFeedback({
         tone: "error",
-        text:
-          error instanceof Error && error.message !== "Failed to fetch"
-            ? error.message
-            : "We couldn't upload that image. Please try again.",
+        text: message,
       })
+      toast.error("Image upload failed", { description: message })
     } finally {
       setIsUploading(false)
     }
@@ -153,10 +163,13 @@ export function ServiceForm({
     }
 
     if (atPlanLimit) {
+      const message =
+        "Upgrade to Premium or deactivate a service before publishing another one."
       setFeedback({
         tone: "error",
-        text: "Upgrade to Premium or deactivate a service before publishing another one.",
+        text: message,
       })
+      toast.error("Active service limit reached", { description: message })
       return
     }
 
@@ -171,6 +184,9 @@ export function ServiceForm({
 
     if (!parsed.ok) {
       setFeedback({ tone: "error", text: parsed.error })
+      toast.error("Check your service details", {
+        description: parsed.error,
+      })
       return
     }
 
@@ -186,23 +202,29 @@ export function ServiceForm({
         }
       )
 
+      const successMessage =
+        mode === "edit"
+          ? "Changes saved and sent for review. Taking you to your services…"
+          : "Service submitted for review. Taking you to your services…"
       setFeedback({
         tone: "success",
-        text:
-          mode === "edit"
-            ? "Changes saved and sent for review. Taking you to your services…"
-            : "Service submitted for review. Taking you to your services…",
+        text: successMessage,
+      })
+      toast.success(mode === "edit" ? "Service updated" : "Service submitted", {
+        description: successMessage,
       })
       router.push("/dashboard/vendor/services")
       router.refresh()
     } catch (error) {
+      const message =
+        error instanceof Error
+          ? error.message
+          : "Something went wrong while saving. Please try again."
       setFeedback({
         tone: "error",
-        text:
-          error instanceof Error
-            ? error.message
-            : "Something went wrong while saving. Please try again.",
+        text: message,
       })
+      toast.error("Could not save service", { description: message })
     } finally {
       setIsSubmitting(false)
     }

@@ -3,6 +3,7 @@ import Link from "next/link"
 import { ArrowRight, Search } from "lucide-react"
 
 import { PublicServiceCard } from "@/components/services/public-service-card"
+import { ApiErrorNotice } from "@/components/ui/api-error-notice"
 import { serviceCategories } from "@/lib/service-categories"
 import type { PublicServiceSummary } from "@/types/services"
 import type { ServiceCategory } from "@/lib/service-categories"
@@ -39,8 +40,10 @@ const categoryFallbackImages: Record<ServiceCategory, string> = {
 
 export function FeaturedWeddingServices({
   services,
+  unavailable = false,
 }: {
   services: PublicServiceSummary[]
+  unavailable?: boolean
 }) {
   return (
     <section className="border-b border-border/70 bg-[#fdfbf9] py-10 sm:py-12 lg:py-14 dark:bg-background">
@@ -66,7 +69,13 @@ export function FeaturedWeddingServices({
           </Link>
         </div>
 
-        {services.length > 0 ? (
+        {unavailable ? (
+          <ApiErrorNotice
+            className="mt-7"
+            title="Featured services are temporarily unavailable"
+            description="We couldn't load approved wedding services right now. Please try again in a moment, or browse the full directory."
+          />
+        ) : services.length > 0 ? (
           <>
             <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {services.map((service) => (

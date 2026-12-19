@@ -2,6 +2,7 @@
 
 import * as React from "react"
 import { Loader2 } from "lucide-react"
+import { toast } from "sonner"
 
 import { Button } from "@/components/ui/button"
 import { authClient } from "@/lib/auth-client"
@@ -61,12 +62,15 @@ export function GoogleButton({
       })
 
       if (error) {
-        setErrorMessage(
+        const message =
           error.message ?? "Google sign-in failed. Please try again."
-        )
+        setErrorMessage(message)
+        toast.error("Google sign-in failed", { description: message })
       }
     } catch {
-      setErrorMessage("Google sign-in failed. Please try again.")
+      const message = "Google sign-in failed. Please try again."
+      setErrorMessage(message)
+      toast.error("Google sign-in failed", { description: message })
     } finally {
       setIsLoading(false)
     }

@@ -16,6 +16,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { apiFetch } from "@/lib/api/client"
+import { toast } from "sonner"
 import { fileToProfileImage, uploadProfileImage } from "@/lib/profile-image"
 import type { AppRole } from "@/types/app"
 import { cn } from "@/lib/utils"
@@ -93,18 +94,22 @@ export function ProfileSettingsForm({
     }
 
     if (!ACCEPTED_PHOTO_TYPES.includes(file.type)) {
+      const message = "Please choose a PNG, JPG or WebP image."
       setFeedback({
         tone: "error",
-        text: "Please choose a PNG, JPG or WebP image.",
+        text: message,
       })
+      toast.error("Photo not accepted", { description: message })
       return
     }
 
     if (file.size > MAX_PHOTO_BYTES) {
+      const message = "Profile photo must be 5MB or smaller."
       setFeedback({
         tone: "error",
-        text: "Profile photo must be 5MB or smaller.",
+        text: message,
       })
+      toast.error("Photo not accepted", { description: message })
       return
     }
 
@@ -114,10 +119,13 @@ export function ProfileSettingsForm({
     try {
       setImage(await fileToProfileImage(file))
     } catch {
+      const message =
+        "Could not process that photo. Please choose another image."
       setFeedback({
         tone: "error",
-        text: "Could not process that photo. Please choose another image.",
+        text: message,
       })
+      toast.error("Could not process photo", { description: message })
     } finally {
       setIsProcessingPhoto(false)
     }
@@ -133,7 +141,9 @@ export function ProfileSettingsForm({
     const trimmedName = name.trim()
 
     if (!trimmedName) {
-      setFeedback({ tone: "error", text: "Please enter your full name." })
+      const message = "Please enter your full name."
+      setFeedback({ tone: "error", text: message })
+      toast.error("Name required", { description: message })
       return
     }
 
@@ -164,16 +174,21 @@ export function ProfileSettingsForm({
       })
 
       setFeedback({ tone: "success", text: "Your profile has been updated." })
+      toast.success("Profile updated", {
+        description: "Your changes have been saved.",
+      })
       window.dispatchEvent(new Event("wedplan:session-updated"))
       router.refresh()
     } catch (error) {
+      const message =
+        error instanceof Error
+          ? error.message
+          : "Something went wrong while saving. Please try again."
       setFeedback({
         tone: "error",
-        text:
-          error instanceof Error
-            ? error.message
-            : "Something went wrong while saving. Please try again.",
+        text: message,
       })
+      toast.error("Could not save profile", { description: message })
     } finally {
       setIsSaving(false)
     }

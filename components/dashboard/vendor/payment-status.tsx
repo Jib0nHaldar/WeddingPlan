@@ -8,6 +8,7 @@ import {
   Loader2,
   TriangleAlert,
 } from "lucide-react"
+import { toast } from "sonner"
 
 import { Button } from "@/components/ui/button"
 import { apiFetch } from "@/lib/api/client"
@@ -26,6 +27,7 @@ export function PaymentStatus({ sessionId }: { sessionId: string }) {
   >("polling")
   const [message, setMessage] = React.useState<string | null>(null)
   const attemptsRef = React.useRef(0)
+  const notifiedRef = React.useRef(false)
 
   React.useEffect(() => {
     let cancelled = false
@@ -42,14 +44,24 @@ export function PaymentStatus({ sessionId }: { sessionId: string }) {
 
         if (result.plan === "premium") {
           setState("premium")
+          if (!notifiedRef.current) {
+            notifiedRef.current = true
+            toast.success("Premium is now active", {
+              description: "Your payment was verified by Stripe.",
+            })
+          }
           return
         }
 
         if (result.transactionStatus === "failed") {
-          setState("error")
-          setMessage(
+          const failureMessage =
             "Your payment did not complete. You can return to the subscription page and try again."
-          )
+          setState("error")
+          setMessage(failureMessage)
+          if (!notifiedRef.current) {
+            notifiedRef.current = true
+            toast.error("Payment failed", { description: failureMessage })
+          }
           return
         }
 
@@ -64,12 +76,18 @@ export function PaymentStatus({ sessionId }: { sessionId: string }) {
         if (cancelled) return
         attemptsRef.current += 1
         if (attemptsRef.current >= MAX_ATTEMPTS) {
-          setState("error")
-          setMessage(
+          const errorMessage =
             error instanceof Error
               ? error.message
               : "We couldn't confirm your payment status."
-          )
+          setState("error")
+          setMessage(errorMessage)
+          if (!notifiedRef.current) {
+            notifiedRef.current = true
+            toast.error("Could not confirm payment", {
+              description: errorMessage,
+            })
+          }
           return
         }
         timer = setTimeout(checkStatus, POLL_INTERVAL_MS)

@@ -16,6 +16,7 @@ import { BookingStatusBadge } from "@/components/dashboard/booking-status-badge"
 import { Button } from "@/components/ui/button"
 import { formatEventDate } from "@/lib/booking-format"
 import { apiFetch } from "@/lib/api/client"
+import { toast } from "sonner"
 import type { CustomerBooking } from "@/types/bookings"
 import type { BookingStatus } from "@/types/bookings"
 import { cn } from "@/lib/utils"
@@ -50,13 +51,17 @@ export function BookingRow({
         body: JSON.stringify({ status: "cancelled" }),
       })
       setOverrideStatus("cancelled")
+      toast.success("Booking request cancelled", {
+        description: booking.serviceTitle,
+      })
       router.refresh()
     } catch (cancelError) {
-      setError(
+      const message =
         cancelError instanceof Error
           ? cancelError.message
           : "We couldn't cancel that booking. Please try again."
-      )
+      setError(message)
+      toast.error("Could not cancel booking", { description: message })
     } finally {
       setIsCancelling(false)
     }

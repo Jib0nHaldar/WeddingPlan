@@ -11,6 +11,7 @@ import {
   Sparkles,
   TriangleAlert,
 } from "lucide-react"
+import { toast } from "sonner"
 
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
@@ -68,15 +69,20 @@ export function VendorSubscriptionPlans({
         tone: "success",
         text: "Redirecting to secure Stripe Checkout…",
       })
+      toast.success("Redirecting to secure checkout", {
+        description: `Complete your $${PREMIUM_MONTHLY_PRICE}/month Premium subscription with Stripe.`,
+      })
       window.location.assign(result.url)
     } catch (error) {
+      const message =
+        error instanceof Error
+          ? error.message
+          : "We couldn't upgrade your plan. Please try again."
       setFeedback({
         tone: "error",
-        text:
-          error instanceof Error
-            ? error.message
-            : "We couldn't upgrade your plan. Please try again.",
+        text: message,
       })
+      toast.error("Could not start checkout", { description: message })
     } finally {
       setIsUpgrading(false)
     }
