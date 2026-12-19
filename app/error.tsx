@@ -13,7 +13,6 @@ export default function ErrorPage({
   reset: () => void
 }) {
   const rawMessage = error.message?.trim()
-  console.log(rawMessage, error)
   const isGenericServerError =
     !rawMessage ||
     /server components render|server error|minified react error|application error/i.test(
